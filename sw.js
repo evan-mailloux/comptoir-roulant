@@ -4,7 +4,7 @@ self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('comptoir-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
  const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
- if(r.mode==='navigate'){
+ if(r.mode==='navigate'){if(new URL(r.url).pathname.slice(new URL(self.registration.scope).pathname.length).includes('/'))return;
   // Page du jeu : reseau d'abord (mises a jour), cache si hors ligne ou reseau trop lent.
   const net=fetch(r).then(x=>{if(x&&x.ok){const c=x.clone();e.waitUntil(caches.open(V).then(k=>k.put('./',c)));return x}return caches.match('./').then(c=>c||x)});
   const slow=new Promise(ok=>setTimeout(ok,4000)).then(()=>caches.match('./'));

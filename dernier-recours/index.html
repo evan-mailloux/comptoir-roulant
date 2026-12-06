@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dernier Recours</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a0f17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Recours">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+/* VOICE  roguelike nerveux, phrases courtes, tutoiement
+   IDEA   un couloir de palais de justice la nuit : chaque porte cache une situation, la bonne règle est une lame
+   PICTURE des documents hostiles (contrat, dossier, fiche de paie, avis d'impôt) avec des yeux, face à toi
+   COLOUR fond lie-de-vin profond, texte ivoire, lame vert-de-gris, dégâts rouge vif, or des honoraires
+   TYPE   Rubik 900 pour les titres, Rubik 500/700 pour le reste ; LAYOUT une colonne mobile, gros boutons */
+:root{color-scheme:dark;--bg:#2a0f17;--bg2:#3d1622;--bg3:#55202f;--ink:#f7efe4;--dim:#d7b9b9;--ok:#41c7a8;--ko:#ff5a4f;--au:#f0c04f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(120% 60% at 50% 0%,#4a1a28 0%,var(--bg) 60%) fixed}
+#app{max-width:520px;margin:0 auto;min-height:100vh;padding:12px 14px 28px;display:flex;flex-direction:column;gap:12px}
+h1,h2{font-weight:900;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,11vw,52px);letter-spacing:-.5px}
+h2{font-size:26px}
+p{margin:0}
+.dim{color:var(--dim)}.sm{font-size:13.5px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+.btn{display:block;width:100%;min-height:54px;padding:12px 16px;border-radius:14px;background:var(--bg3);font-weight:700;font-size:17px;text-align:left;box-shadow:0 3px 0 #1a080d;transition:transform .08s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #1a080d}
+.btn.main{background:var(--ok);color:#0f2a24;text-align:center}
+.btn.ghost{background:transparent;border:2px solid var(--bg3);box-shadow:none;text-align:center}
+.btn:disabled{opacity:.45}
+.btn:focus-visible,.it:focus-visible,.tab:focus-visible{outline:3px solid var(--au);outline-offset:2px}
+.col{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hud{display:flex;gap:10px;align-items:center;font-weight:700;font-size:15px}
+.bar{flex:1;height:14px;border-radius:8px;background:#1a080d;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ko);border-radius:8px;transition:width .3s}
+.bar b{position:absolute;inset:0;font-size:11px;line-height:14px;text-align:center}
+.au{color:var(--au)}
+.chip{display:inline-block;padding:4px 10px;border-radius:99px;background:var(--bg2);font-size:13.5px;font-weight:700}
+.stage{position:relative;height:210px;display:grid;place-items:center}
+.stage svg{height:100%;max-width:100%}
+.bob{animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.hit{animation:hit .35s}
+@keyframes hit{20%{transform:translateX(-10px) rotate(-4deg)}60%{transform:translateX(8px) rotate(3deg)}}
+.shake{animation:shk .35s}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.dmg{position:absolute;top:30px;font-weight:900;font-size:40px;color:var(--ko);animation:up .9s forwards;pointer-events:none;text-shadow:0 3px 0 #000}
+.dmg.g{color:var(--ok)}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+.bub{background:var(--ink);color:#2a0f17;border-radius:16px;padding:12px 14px;font-weight:700;font-size:17px;position:relative}
+.bub:before{content:"";position:absolute;top:-9px;left:50%;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+.tim{height:8px;border-radius:5px;background:#1a080d;overflow:hidden}
+.tim i{display:block;height:100%;background:var(--au);width:100%}
+.opt{display:flex;gap:10px;align-items:center}
+.opt svg{flex:none;width:26px;height:26px}
+.opt.ok{background:var(--ok);color:#0f2a24}
+.opt.ko{background:var(--ko);color:#2a0f17}
+.opt.gone{opacity:.25;pointer-events:none}
+.src{font-size:13.5px;color:var(--ok);font-weight:700}
+.panel{background:var(--bg2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.panel.ko{border:2px solid var(--ko)}
+.its{display:flex;gap:8px}
+.it{flex:1;min-height:48px;border-radius:12px;background:var(--bg2);font-size:13.5px;font-weight:700;padding:6px}
+.it:disabled{opacity:.35}
+.door{display:flex;gap:12px;align-items:center;min-height:70px}
+.door svg{flex:none;width:44px;height:44px}
+.door small{display:block;font-weight:500;font-size:13.5px;color:var(--dim)}
+.dots{display:flex;gap:6px;justify-content:center}
+.dots span{width:12px;height:12px;border-radius:50%;background:var(--bg3)}
+.dots .d{background:var(--ok)}.dots .c{background:var(--au)}
+.tabs{display:flex;gap:6px;overflow-x:auto}
+.tab{flex:1;min-height:44px;border-radius:10px;background:var(--bg2);font-weight:700;font-size:14px;padding:4px 8px;white-space:nowrap}
+.tab.on{background:var(--ok);color:#0f2a24}
+.rule{background:var(--bg2);border-radius:12px;padding:10px 12px;text-align:left;width:100%}
+.rule b{display:block}
+.lv{color:var(--au);letter-spacing:2px}
+textarea{width:100%;min-height:90px;border-radius:12px;background:#1a080d;color:var(--ink);border:2px solid var(--bg3);padding:10px;font:14px/1.3 monospace}
+.top{display:flex;justify-content:space-between;align-items:center}
+.ico{width:44px;height:44px;border-radius:12px;background:var(--bg2);font-weight:900}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;z-index:9;max-width:90vw}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><h1>Dernier Recours</h1><p>Chargement…</p></div>
+<script>
+{
+const KEY='dernier-recours-v1';
+const app=document.getElementById('app');
+const R0=Math.random,pick=a=>a[Math.floor(R0()*a.length)],ri=(a,b)=>a+Math.floor(R0()*(b-a+1));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R0()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const eur=n=>Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' €';
+const ZN=[{n:'Le Marché',d:'Contrats',c:'#e8c27a'},{n:'Le Greffe',d:'Sociétés',c:'#7fb2ff'},{n:"Les Prud'hommes",d:'Droit social',c:'#ff9f6e'},{n:'Le Centre des impôts',d:'Fiscalité',c:'#c59bff'},{n:'Le Grand Contrôle',d:'Tout le droit',c:'#ff5a4f'}];
+
+/* ---------- RÈGLES (armes) ---------- */
+const S=(id,z,n,t,a,w,s,x)=>({id,z,n,t,a,w,s,x});
+const P=(id,z,n,s,x,g)=>({id,z,n,s,x,g});
+const two=(c,ok,no,w)=>({a:c?ok:no,w:[c?no:ok].concat(w)});
+const nums=(a,c)=>{const o=[];for(const v of c)if(v!==a&&!o.includes(v)&&o.length<3)o.push(v);return o};
+const Q=[
+// Contrats
+S('c_val',0,'Conditions de validité',"Ce contrat tient-il ? Que faut-il vérifier ?",'Consentement, capacité, contenu licite et certain',['Signature, date, cachet','Écrit, notaire, enregistrement','Prix, délai, garantie'],'C. civ., art. 1128',"Trois conditions : consentement des parties, capacité de contracter, contenu licite et certain."),
+S('c_vio',0,'Violence',"Le fournisseur t'a fait signer sous la menace.",'Violence : nullité du contrat',['Dol : nullité du contrat','Erreur : nullité du contrat','Aucun recours'],'C. civ., art. 1140',"Contracter sous une contrainte qui fait craindre un mal considérable : c'est la violence. Le contrat est annulable."),
+S('c_dol',0,'Dol',"Le vendeur a menti sur le kilométrage pour te décider.",'Dol : nullité du contrat',['Violence : nullité du contrat','Imprévision','Aucun recours'],'C. civ., art. 1137',"Mensonge ou manœuvre pour obtenir ton accord : c'est le dol. Le contrat est annulable."),
+S('c_err',0,'Erreur sur la valeur',"Tu as payé trop cher. Personne ne t'a trompé.",'Erreur sur la valeur : pas de nullité',['Erreur : nullité du contrat','Dol : nullité du contrat','Lésion : nullité automatique'],'C. civ., art. 1136',"Une simple mauvaise appréciation économique n'annule pas le contrat."),
+S('c_exc',0,"Exception d'inexécution","Ton fournisseur ne livre pas, mais exige d'être payé.","Exception d'inexécution : tu suspends le paiement",['Tu dois payer d\'abord','Prescription','Clause pénale automatique'],'C. civ., art. 1219',"Tu peux refuser d'exécuter si l'autre n'exécute pas et que c'est suffisamment grave."),
+S('c_imp',0,'Imprévision',"Le prix de la matière a triplé. Personne ne l'avait prévu.",'Imprévision : demander une renégociation',['Le contrat est nul','Tu arrêtes tout sans prévenir','Force majeure automatique'],'C. civ., art. 1195',"Changement imprévisible qui rend l'exécution excessivement onéreuse : on demande une renégociation, puis le juge peut intervenir."),
+S('c_pen',0,'Clause pénale',"Clause pénale : 50 000 € pour un jour de retard.",'Le juge peut la réduire',['Elle est toujours nulle','Elle s\'applique toujours telle quelle','Elle double les dommages-intérêts'],'C. civ., art. 1231-5',"Le juge peut modérer une pénalité manifestement excessive, ou augmenter une pénalité dérisoire."),
+S('c_cho',0,'Fait des choses',"Ton chariot mal calé roule et blesse un passant.",'Responsabilité du fait des choses',['Responsabilité contractuelle','Aucune : pas de faute','Responsabilité du passant'],'C. civ., art. 1242, al. 1',"On répond du dommage causé par les choses qu'on a sous sa garde."),
+S('c_com',0,'Commettant',"Ton salarié cause un accident pendant une livraison.",'Tu réponds comme commettant',['Le salarié paie seul','Personne n\'est responsable','Le client paie'],'C. civ., art. 1242, al. 5',"L'employeur (commettant) répond du dommage causé par ses préposés dans leurs fonctions."),
+S('c_fau',0,'Responsabilité pour faute',"Un concurrent te dénigre et te fait perdre des clients.",'Responsabilité pour faute',["Exception d'inexécution",'Clause pénale','Imprévision'],'C. civ., art. 1240',"Celui qui cause un dommage par sa faute doit le réparer."),
+S('c_nul',0,'Effets de la nullité',"Le contrat vient d'être annulé.",'Effacé depuis le début : restitutions',['Il cesse seulement pour l\'avenir','Il reste valable','Il est suspendu un an'],'C. civ., art. 1178',"Un contrat annulé est censé n'avoir jamais existé. Chacun rend ce qu'il a reçu."),
+S('c_med',0,'Mise en demeure',"Retard de livraison. Tu veux des dommages-intérêts.",'D\'abord une mise en demeure',['Rien à faire, c\'est automatique','D\'abord une plainte pénale','D\'abord résilier le contrat'],'C. civ., art. 1231',"Sauf inexécution définitive, les dommages-intérêts supposent une mise en demeure préalable."),
+S('c_abu',0,"Clause abusive (adhésion)","Contrat d'adhésion : une clause non négociable crée un déséquilibre significatif.",'Clause réputée non écrite',['Tout le contrat est nul','Clause valable','Le juge double l\'indemnité'],'C. civ., art. 1171',"Dans un contrat d'adhésion, cette clause est réputée non écrite. Le reste du contrat tient."),
+S('c_bf',0,'Bonne foi',"Ton partenaire cache une info décisive pendant les négociations.",'Bonne foi et devoir d\'information',['Tout est permis avant la signature','Seul l\'écrit compte','C\'est de l\'imprévision'],'C. civ., art. 1104 et 1112-1',"Les contrats se négocient, se forment et s'exécutent de bonne foi. L'information déterminante doit être donnée."),
+S('c_for',0,'Force obligatoire',"Tu veux sortir seul d'un contrat signé, juste parce qu'il t'ennuie.",'Impossible : force obligatoire',['Possible avec un jour de préavis','Possible en payant 10 %','Possible si le contrat est oral'],'C. civ., art. 1103 et 1193',"Le contrat tient lieu de loi. On le modifie ou on le révoque d'un commun accord, ou pour une cause prévue par la loi."),
+S('c_prc',0,'Preuve entre commerçants',"Entre commerçants, contrat de 20 000 € conclu à l'oral.",'Preuve par tous moyens',['Nul sans écrit','Acte notarié obligatoire','Preuve impossible'],'C. com., art. L110-3',"Entre commerçants, la preuve des actes de commerce est libre."),
+P('c_pco',0,'Prescription commerciale','C. com., art. L110-4',"Entre commerçants, les obligations se prescrivent par 5 ans.",()=>{const n=pick([2,3,4,6,7,8]);return{t:`Facture entre professionnels, impayée depuis ${n} ans.`,...two(n<5,'Réclamable : délai de 5 ans','Prescrit : délai de 5 ans',[n<5?'Prescrit : délai de 2 ans':'Réclamable : délai de 10 ans','Jamais prescrit'])}}),
+P('c_pcn',0,'Prescription contre un consommateur','C. conso., art. L218-2',"Action d'un professionnel contre un consommateur, pour des biens ou services : 2 ans.",()=>{const n=pick([8,14,30,40]);return{t:`Un client particulier ne t'a pas payé. Facture impayée depuis ${n} mois.`,...two(n<24,'Réclamable : délai de 2 ans','Prescrit : délai de 2 ans',[n<24?'Prescrit : délai de 1 an':'Réclamable : délai de 5 ans','Jamais prescrit'])}}),
+P('c_dpa',0,'Délai de paiement','C. com., art. L441-10',"Entre professionnels : 60 jours à compter de la facture au plus (ou 45 jours fin de mois si c'est convenu).",()=>{const d=pick([45,60,75,90]);return{t:`Un client professionnel veut te payer à ${d} jours date de facture.`,...two(d<=60,'Légal : plafond de 60 jours','Illégal : plafond de 60 jours',['Libre : aucun plafond',d>60?'Légal : plafond de 90 jours':'Illégal : plafond de 30 jours'])}}),
+P('c_ret',0,'Rétractation à distance','C. conso., art. L221-18',"Contrat conclu à distance : le consommateur a 14 jours pour se rétracter.",()=>{const d=pick([5,10,13,16,20,30]);return{t:`Un particulier a reçu il y a ${d} jours un article commandé en ligne. Il veut se rétracter.`,...two(d<=14,'Oui : 14 jours pour se rétracter','Non : délai de 14 jours dépassé',[d<=14?'Non : 7 jours seulement':'Oui : 30 jours pour se rétracter','Non : aucune rétractation en ligne'])}}),
+P('c_pre',0,'Preuve par écrit','C. civ., art. 1359 ; décret n° 80-533',"Entre particuliers, un acte de plus de 1 500 € se prouve par écrit.",()=>{const v=pick([800,1200,2500,4000]);return{t:`Prêt de ${eur(v)} entre deux particuliers, sans papier.`,...two(v>1500,'Écrit exigé : plus de 1 500 €','Preuve libre : 1 500 € ou moins',[v>1500?'Preuve libre jusqu\'à 5 000 €':'Écrit exigé dès 500 €','Écrit toujours exigé'])}}),
+// Sociétés
+S('s_snc',1,'SNC',"Ta SNC ne paie plus. Les créanciers visent ta maison.",'Associés tenus indéfiniment et solidairement',['Responsabilité limitée aux apports','Seul le gérant paie','La société seule est tenue'],'C. com., art. L221-1',"Dans une SNC, les associés répondent indéfiniment et solidairement des dettes sociales."),
+S('s_sar',1,'SARL : responsabilité',"SARL en difficulté. Un créancier vise tes biens perso d'associé.",'Responsabilité limitée aux apports',['Indéfinie et solidaire','Limitée à 10 000 €','Doublée en cas de perte'],'C. com., art. L223-1',"Les associés de SARL ne supportent les pertes qu'à concurrence de leurs apports."),
+S('s_100',1,'SARL : 100 associés',"Ta SARL veut accueillir un 101e associé.",'Impossible : 100 associés au plus',['Possible, sans limite','Maximum 50 associés','Maximum 7 associés'],'C. com., art. L223-3',"Une SARL compte 100 associés au plus. Au-delà : transformation en SA dans l'année, sinon dissolution."),
+S('s_sa2',1,'SA : actionnaires',"Tu crées une SA non cotée. Combien d'actionnaires au minimum ?",'2',['7','1','3'],'C. com., art. L225-1',"SA : au moins 2 actionnaires, 7 si ses actions sont admises sur un marché réglementé."),
+S('s_sak',1,'SA : capital',"Capital minimum d'une SA ?",'37 000 €',['1 €','7 500 €','50 000 €'],'C. com., art. L224-2',"Capital social d'une SA : au moins 37 000 €."),
+S('s_pm',1,'Personnalité morale',"Quand ta société devient-elle une personne morale ?",'À l\'immatriculation au RCS',['À la signature des statuts','Au premier client','Au dépôt du capital'],'C. civ., art. 1842 ; C. com., art. L210-6',"Les sociétés jouissent de la personnalité morale à compter de leur immatriculation."),
+S('s_abs',1,'Abus de biens sociaux',"Le gérant paie ses vacances avec la carte de la société.",'Abus de biens sociaux',['Simple faute de gestion','Rien d\'illégal','Vol de l\'associé'],'C. com., art. L241-3, 4°',"Usage des biens sociaux contraire à l'intérêt de la société, à des fins personnelles : délit (jusqu'à 5 ans et 375 000 €)."),
+S('s_app',1,'Approbation des comptes',"Exercice clos le 31 décembre. Les comptes doivent être approuvés au plus tard…",'Le 30 juin (6 mois)',['Le 31 mars (3 mois)','Le 31 décembre (12 mois)','Aucune date limite'],'C. com., art. L223-26 (SARL) et L225-100 (SA)',"L'assemblée approuve les comptes dans les 6 mois de la clôture, sauf prolongation accordée par le juge."),
+S('s_pdt',1,'SAS : président',"Statuts de SAS sans aucun dirigeant désigné.",'Président obligatoire',['Gérant obligatoire','Conseil d\'administration obligatoire','Aucun dirigeant requis'],'C. com., art. L227-6',"La SAS est représentée par un président désigné dans les conditions des statuts."),
+S('s_agr',1,'Agrément (SARL)',"Un associé de SARL veut vendre ses parts à un inconnu.",'Agrément des associés obligatoire',['Vente libre','Accord du greffe','Accord du banquier'],'C. com., art. L223-14',"Cession à un tiers : accord de la majorité des associés représentant au moins la moitié des parts (statuts : majorité plus forte possible)."),
+S('s_rev',1,'Révocation du gérant',"Les associés veulent révoquer le gérant de la SARL.",'Associés : plus de la moitié des parts',['Unanimité obligatoire','Seul le juge peut le faire','Impossible avant 6 ans'],'C. com., art. L223-25',"Révocation par les associés représentant plus de la moitié des parts. Sans juste motif : dommages-intérêts possibles."),
+P('s_rl',1,'Réserve légale','C. com., art. L232-10',"5 % du bénéfice (diminué des pertes antérieures) jusqu'à ce que la réserve atteigne 10 % du capital.",()=>{const B=pick([20,40,60,80])*1000,C=pick([50,100,200])*1000,R=pick([0,0.04,0.08,0.09])*C;const a=Math.min(0.05*B,0.1*C-R);return{t:`Bénéfice ${eur(B)}. Capital ${eur(C)}. Réserve légale déjà dotée : ${eur(R)}. Dotation minimale ?`,a:eur(a),w:nums(eur(a),[eur(0.05*B),eur(0.1*B),eur(0.05*C),eur(0.1*C-R),eur(0),eur(a*2)])}}),
+P('s_lib',1,'Libération du capital','C. com., art. L223-7 (SARL) ; L227-1 et L225-3 (SAS)',"Apports en argent : SARL, au moins 1/5 à la création ; SAS, au moins la moitié. Le reste dans les 5 ans.",()=>{const f=pick(['SARL','SAS']),C=pick([5,10,20,40])*1000,a=f==='SARL'?C/5:C/2;return{t:`${f}, capital de ${eur(C)} en argent. Minimum à verser à la création ?`,a:eur(a),w:nums(eur(a),[eur(C/5),eur(C/2),eur(C),eur(C/4),eur(C/10)])}}),
+P('s_cp',1,'Capitaux propres < moitié du capital','C. com., art. L223-42 (SARL) et L225-248 (SA)',"Si les capitaux propres tombent sous la moitié du capital, les associés décident dans les 4 mois de l'approbation des comptes s'il y a lieu à dissolution anticipée.",()=>{const K=pick([20,50,100])*1000,r=pick([.3,.45,.6,.8]),c=r<.5;return{t:`Capital ${eur(K)}. Capitaux propres : ${eur(K*r)}.`,...two(c,'Consulter les associés dans les 4 mois','Rien d\'obligatoire',['Dissolution immédiate','Augmenter le capital sous 1 mois'])}}),
+P('s_cap',1,'Commissaire aux apports','C. com., art. L223-9 (seuil fixé par décret)',"À l'unanimité, les associés de SARL peuvent s'en passer si aucun apport en nature ne dépasse le seuil réglementaire (30 000 €) et si leur total ne dépasse pas la moitié du capital.",()=>{const v=pick([10,25,40])*1000,K=pick([60,100])*1000,c=v>30000;return{t:`Création de SARL, capital ${eur(K)}. Un seul apport en nature : un camion de ${eur(v)}. Tous les associés veulent éviter les frais.`,...two(c,'Commissaire aux apports obligatoire','Pas obligatoire (unanimité)',['Expert-comptable obligatoire','Notaire obligatoire'])}}),
+// Social
+S('w_cdd',2,'CDD sans écrit',"CDD jamais signé. Rien d'écrit.",'Réputé conclu à durée indéterminée',['CDD valable','Contrat nul, rien à payer','CDD de 6 mois d\'office'],'C. trav., art. L1242-12',"Le CDD doit être écrit. À défaut, il est réputé conclu pour une durée indéterminée."),
+S('w_pre',2,'Prime de précarité',"Fin d'un CDD. Indemnité de fin de contrat ?",'10 % de la rémunération brute totale',['5 %','20 %','Rien'],'C. trav., art. L1243-8',"Au moins 10 % de la rémunération totale brute, sauf exceptions prévues par la loi."),
+S('w_35',2,'Durée légale',"Durée légale du travail à temps complet ?",'35 h par semaine',['39 h par semaine','40 h par semaine','32 h par semaine'],'C. trav., art. L3121-27',"Durée légale : 35 heures par semaine. Au-delà : heures supplémentaires."),
+S('w_10',2,'Maximum quotidien',"Ton patron veut te faire travailler 12 h aujourd'hui.",'Non : 10 h par jour au plus (sauf dérogation)',['Oui : aucune limite','Non : 8 h au plus','Oui : 14 h au plus'],'C. trav., art. L3121-18',"Durée quotidienne maximale : 10 heures, sauf dérogations prévues."),
+S('w_48',2,'Maximum hebdomadaire',"Semaine prévue : 50 heures.",'Interdit : 48 h au plus sur une semaine',['Permis si c\'est payé','Permis jusqu\'à 60 h','Permis si le salarié accepte'],'C. trav., art. L3121-20',"Jamais plus de 48 heures sur une même semaine (dérogation exceptionnelle possible)."),
+S('w_fg',2,'Faute grave',"Faute grave du salarié. Préavis et indemnité de licenciement ?",'Ni préavis, ni indemnité de licenciement',['Préavis seulement','Les deux, doublés','Indemnité seulement'],'C. trav., art. L1234-1 et L1234-9',"La faute grave prive du préavis et de l'indemnité légale de licenciement. Les congés payés acquis restent dus."),
+S('w_cvc',2,'Entretien préalable',"Tu veux licencier un salarié. Première étape ?",'Le convoquer à un entretien préalable',['Lui envoyer la lettre de licenciement','Prévenir France Travail','Le mettre à pied d\'office'],'C. trav., art. L1232-2',"Convocation par lettre recommandée ou remise en main propre, avant toute décision."),
+S('w_5j',2,'Délai de convocation',"Convocation remise lundi. Entretien préalable mercredi ?",'Trop tôt : 5 jours ouvrables minimum',['OK : 2 jours suffisent','OK : aucun délai','Trop tôt : 15 jours minimum'],'C. trav., art. L1232-2',"L'entretien a lieu au moins 5 jours ouvrables après la présentation de la lettre ou sa remise."),
+S('w_2j',2,'Lettre de licenciement',"Entretien terminé. Quand envoyer la lettre de licenciement ?",'Au moins 2 jours ouvrables après',['Le jour même','Au moins 1 mois après','Avant l\'entretien'],'C. trav., art. L1232-6',"La lettre ne peut pas être expédiée moins de 2 jours ouvrables après l'entretien."),
+S('w_12',2,'Contester un licenciement',"Licencié il y a 10 mois, il veut contester.",'Encore possible : délai de 12 mois',['Trop tard : délai de 2 mois','Trop tard : délai de 6 mois','Possible pendant 30 ans'],'C. trav., art. L1471-1',"Action sur la rupture du contrat : 12 mois à compter de la notification."),
+S('w_sal',2,'Rappel de salaire',"Heures supplémentaires jamais payées. Jusqu'où remonter ?",'3 ans',['1 an','5 ans','10 ans'],'C. trav., art. L3245-1',"L'action en paiement du salaire se prescrit par 3 ans."),
+S('w_rc',2,'Rupture conventionnelle',"Rupture conventionnelle signée. Délai de rétractation ?",'15 jours calendaires',['7 jours','1 mois','Aucun'],'C. trav., art. L1237-13',"Chaque partie a 15 jours calendaires pour se rétracter."),
+S('w_rch',2,'Homologation',"Rupture conventionnelle : qui doit l'homologuer ?",'L\'administration du travail (DREETS)',['Le conseil de prud\'hommes','Le CSE','France Travail'],'C. trav., art. L1237-14',"Après le délai de rétractation, la demande d'homologation va à l'autorité administrative (DREETS)."),
+S('w_ri',2,'Règlement intérieur',"Règlement intérieur obligatoire à partir de…",'50 salariés',['11 salariés','20 salariés','1 salarié'],'C. trav., art. L1311-2',"Obligatoire dans les entreprises d'au moins 50 salariés."),
+P('w_ess',2,"Période d'essai",'C. trav., art. L1221-19',"CDI : 2 mois pour ouvriers et employés, 3 mois pour agents de maîtrise et techniciens, 4 mois pour cadres (durée initiale maximale).",()=>{const k=pick([['employé',2],['ouvrier',2],['technicien',3],['agent de maîtrise',3],['cadre',4]]);return{t:`CDI d'un ${k[0]}. Période d'essai initiale maximale ?`,a:k[1]+' mois',w:nums(k[1]+' mois',['1 mois','2 mois','3 mois','4 mois'])}}),
+P('w_pav',2,'Préavis de licenciement','C. trav., art. L1234-1',"Moins de 6 mois : convention ou usages. 6 mois à 2 ans : 1 mois. 2 ans et plus : 2 mois.",()=>{const m=pick([3,4,10,18,26,40]),a=m<6?'Selon convention ou usages':m<24?'1 mois':'2 mois',an=m<12?m+' mois':Math.floor(m/12)+' an'+(m>=24?'s':'')+(m%12?' et '+m%12+' mois':'');return{t:`Licenciement sans faute grave. Ancienneté : ${an}. Préavis légal ?`,a,w:nums(a,['Selon convention ou usages','1 mois','2 mois','3 mois'])}}),
+P('w_inl',2,'Droit à indemnité','C. trav., art. L1234-9',"Indemnité légale de licenciement : 8 mois d'ancienneté ininterrompue au moins (hors faute grave).",()=>{const m=pick([5,7,9,14]);return{t:`Licenciement sans faute grave. Ancienneté : ${m} mois. Indemnité légale ?`,...two(m>=8,'Oui : 8 mois suffisent','Non : il faut 8 mois',[m>=8?'Non : il faut 2 ans':'Oui : dès le premier jour'])}}),
+P('w_inc',2,"Calcul de l'indemnité",'C. trav., art. R1234-2',"1/4 de mois de salaire par année d'ancienneté jusqu'à 10 ans, 1/3 au-delà.",()=>{const y=pick([2,4,5,8]),S=pick([2000,2400,2800,3200]),a=S*y/4;return{t:`Salaire de référence ${eur(S)}. Ancienneté : ${y} ans. Indemnité légale ?`,a:eur(a),w:nums(eur(a),[eur(S*y/3),eur(S*y/2),eur(S*y/5),eur(S*y)])}}),
+P('w_hs',2,'Heures sup à 50 %','C. trav., art. L3121-36',"À défaut d'accord : +25 % de la 36e à la 43e heure, +50 % au-delà.",()=>{const h=pick([38,41,44,46,48]),a=Math.max(0,h-43);return{t:`Semaine de ${h} h, sans accord collectif. Heures majorées à 50 % ?`,a:a+' h',w:nums(a+' h',[(h-35)+' h',Math.max(0,h-39)+' h',(a+2)+' h',(a+3)+' h'])}}),
+P('w_cp',2,'Congés payés','C. trav., art. L3141-3',"2,5 jours ouvrables par mois de travail, 30 jours au plus par an.",()=>{const n=pick([2,4,6,9,12]),a=Math.min(30,2.5*n);const f=v=>String(v).replace('.',',')+' jours';return{t:`Salarié présent depuis ${n} mois. Congés acquis (jours ouvrables) ?`,a:f(a),w:nums(f(a),[f(2*n),f(3*n),f(Math.min(25,2.08*n).toFixed(1)*1),f(a+5)])}}),
+P('w_cse',2,'CSE','C. trav., art. L2311-2',"Le CSE est mis en place dès 11 salariés pendant 12 mois consécutifs.",()=>{const e=pick([8,10,11,15,30]);return{t:`${e} salariés depuis 12 mois consécutifs. CSE obligatoire ?`,...two(e>=11,'Oui : seuil de 11 salariés','Non : seuil de 11 salariés',[e>=11?'Non : seuil de 50 salariés':'Oui : dès 1 salarié'])}}),
+P('w_cdm',2,'Durée maximale du CDD','C. trav., art. L1242-8-1 et L1245-1',"Cas général : 18 mois renouvellements compris (un accord de branche peut prévoir autre chose). Au-delà : requalification en CDI.",()=>{const n=pick([12,16,20,24]);return{t:`CDD renouvelé : ${n} mois au total (cas général).`,...two(n<=18,'Valable : 18 mois au plus','Requalifié en CDI : 18 mois au plus',[n<=18?'Requalifié en CDI : 12 mois au plus':'Valable : 36 mois au plus'])}}),
+// Fiscal
+S('f_is',3,'Taux normal d\'IS',"Taux normal de l'impôt sur les sociétés ?",'25 %',['33,33 %','15 %','20 %'],'CGI, art. 219',"Taux normal : 25 %. Un taux réduit de 15 % existe pour certaines PME, sur une partie du bénéfice (conditions à vérifier chaque année)."),
+P('f_isc',3,'Calcul de l\'IS','CGI, art. 219',"IS = bénéfice fiscal × 25 % (hors taux réduit PME).",()=>{const B=pick([80,120,200,400])*1000;return{t:`Grande entreprise, pas de taux réduit. Bénéfice fiscal ${eur(B)}. IS ?`,a:eur(B/4),w:[eur(B/3),eur(B*.15),eur(B*.2)]}}),
+S('f_ame',3,'Amendes',"Une amende pénale de 2 000 €. Déductible du résultat fiscal ?",'Non : à réintégrer',['Oui, comme toute charge','Oui, à moitié','Oui si payée vite'],'CGI, art. 39, 2',"Sanctions et pénalités ne sont pas déductibles."),
+S('f_def',3,'Déficit reportable',"Gros déficit cette année. Que devient-il ?",'Reportable en avant, sans limite de durée',['Perdu au bout de 5 ans','Remboursé tout de suite','Perdu définitivement'],'CGI, art. 209, I',"Report en avant illimité dans le temps. Chaque année : imputable jusqu'à 1 M€ + 50 % du bénéfice au-delà."),
+S('f_cb',3,'Carry-back',"Tu veux imputer ton déficit sur le bénéfice de l'an dernier.",'Carry-back : 1 exercice, 1 M€ au plus',['Carry-back : 5 exercices, sans plafond','Interdit','Carry-back : 3 exercices, 10 M€'],'CGI, art. 220 quinquies',"Option pour le report en arrière sur l'exercice précédent, dans la limite de 1 M€. Elle crée une créance sur l'État."),
+S('f_aco',3,'Acomptes d\'IS',"Exercice = année civile. Dates des acomptes d'IS ?",'15 mars, 15 juin, 15 sept., 15 déc.',['Une fois, le 15 mai','Chaque mois, le 15','31 mars, 30 juin, 30 sept., 31 déc.'],'CGI, art. 1668',"Quatre acomptes trimestriels. Le solde vient ensuite."),
+S('f_avi',3,'Avis de vérification',"Un vérificateur vient contrôler ta comptabilité.",'Il doit te remettre un avis de vérification',['Il ne doit rien te remettre','Tu peux refuser tout contrôle','Seul un juge peut venir'],'LPF, art. L47',"Avis de vérification obligatoire, avec la charte du contribuable vérifié. Pour un contrôle inopiné, l'avis est remis au début."),
+S('f_rec',3,'Proposition de rectification',"Proposition de rectification reçue. Délai pour répondre ?",'30 jours (prorogeables 30 jours)',['8 jours','3 mois','1 an'],'LPF, art. L57 et R57-1',"30 jours pour répondre. Sur demande dans ce délai : 30 jours de plus."),
+P('f_rep',3,'Droit de reprise','LPF, art. L169',"IS : l'administration peut rectifier jusqu'à la fin de la 3e année qui suit celle de l'imposition (exercice clos le 31/12/N : jusqu'au 31/12/N+3).",()=>{const Y=pick([2025,2026,2027]),E=Y-pick([1,2,3,4,5]),c=E+3>=Y;return{t:`Nous sommes en ${Y}. Le vérificateur vise l'IS de l'exercice clos le 31/12/${E}.`,...two(c,'Contrôlable : reprise de 3 ans','Prescrit : reprise de 3 ans',[c?'Prescrit : reprise de 1 an':'Contrôlable : reprise de 10 ans'])}}),
+S('f_int',3,'Intérêt de retard',"Impôt payé en retard. Intérêt de retard ?",'0,20 % par mois',['0,40 % par mois','5 % par an','Aucun'],'CGI, art. 1727',"Intérêt de retard : 0,20 % par mois."),
+P('f_maj',3,'Majorations','CGI, art. 1729',"Manquement délibéré : 40 %. Manœuvres frauduleuses ou abus de droit : 80 %.",()=>{const k=pick([['Manquement délibéré','40 %'],['Manœuvres frauduleuses','80 %']]);return{t:`Redressement pour « ${k[0].toLowerCase()} ». Majoration ?`,a:k[1],w:nums(k[1],['10 %','40 %','80 %','100 %'])}}),
+S('f_ret',3,'Dépôt tardif',"Déclaration déposée en retard, sans mise en demeure.",'Majoration de 10 %',['Majoration de 40 %','Majoration de 80 %','Aucune majoration'],'CGI, art. 1728',"Dépôt tardif : 10 % si aucune mise en demeure n'a été reçue (plus en cas de mise en demeure restée sans effet)."),
+S('f_vp',3,'TVA voiture de tourisme',"Achat d'une voiture de tourisme pour le commercial. TVA ?",'Non récupérable',['Récupérable à 100 %','Récupérable à 80 %','Récupérable à 50 %'],'CGI, ann. II, art. 206, IV-2-6°',"TVA non déductible sur les véhicules conçus pour transporter des personnes (sauf exceptions : taxis, auto-écoles…)."),
+S('f_fac',3,'Facture et TVA',"Pas de facture, juste un ticket illisible. TVA déductible ?",'Non : facture conforme exigée',['Oui, toujours','Oui, à moitié','Oui si payé par carte'],'CGI, art. 271, II',"Pour déduire la TVA, il faut la détenir sur une facture conforme."),
+P('f_exi',3,'Exigibilité de la TVA','CGI, art. 269',"Livraison de biens : TVA exigible à la livraison. Prestation de services : à l'encaissement (sauf option pour les débits).",()=>{const b=R0()<.5;return{t:b?'Tu vends du matériel à un client. La TVA est exigible…':'Tu factures une mission de conseil. La TVA est exigible…',a:b?'À la livraison':'À l\'encaissement',w:nums(b?'À la livraison':'À l\'encaissement',['À la livraison','À l\'encaissement','À la commande','À la fin de l\'année'])}}),
+P('f_tx',3,'Taux de TVA','CGI, art. 278 à 281 octies',"20 % par défaut. 10 % : restauration, hôtel, transport de voyageurs. 5,5 % : produits alimentaires. 2,1 % : médicaments remboursables.",()=>{const k=pick([['Repas servi sur place, sans alcool','10 %','CGI, art. 279, m'],['Sandwich à emporter, mangé tout de suite','10 %','CGI, art. 279, n ; BOI-TVA-LIQ-30-10-10'],['Paquet de pâtes en épicerie','5,5 %','CGI, art. 278-0 bis, A'],['Bouteille de vin','20 %','CGI, art. 278'],["Nuit d'hôtel",'10 %','CGI, art. 279, a'],['Billet de train','10 %','CGI, art. 279, b quater'],['Mission de conseil juridique','20 %','CGI, art. 278'],['Médicament remboursable','2,1 %','CGI, art. 281 octies'],['Vélo neuf','20 %','CGI, art. 278']]);return{t:`${k[0]}. Taux de TVA ?`,a:k[1],s:k[2],w:nums(k[1],['20 %','10 %','5,5 %','2,1 %'])}}),
+P('f_tva',3,'TVA à payer','CGI, art. 271',"TVA due = TVA collectée − TVA déductible. Si c'est négatif : crédit de TVA.",()=>{const C=ri(8,30)*100,D=ri(4,34)*100;if(C===D)return{t:`TVA collectée ${eur(C)}. TVA déductible ${eur(D)}. Résultat ?`,a:'Rien à payer',w:[eur(C)+' à payer',eur(2*C)+' à payer',eur(C)+' de crédit']};return C>D?{t:`TVA collectée ${eur(C)}. TVA déductible ${eur(D)}. Résultat ?`,a:eur(C-D)+' à payer',w:[eur(C+D)+' à payer',eur(C-D)+' de crédit',eur(C)+' à payer']}:{t:`TVA collectée ${eur(C)}. TVA déductible ${eur(D)}. Résultat ?`,a:eur(D-C)+' de crédit',w:[eur(D-C)+' à payer',eur(C)+' à payer',eur(C+D)+' de crédit']}}),
+P('f_cad',3,"Cadeaux d'affaires",'CGI, ann. II, art. 206, IV-2-3° ; ann. IV, art. 28-00 A ; BOFiP',"TVA récupérable sur les cadeaux de faible valeur : 73 € TTC au plus par bénéficiaire et par an.",()=>{const v=pick([40,60,70,90,150]);return{t:`Cadeau d'affaires de ${v} € TTC pour un client (un seul cette année). TVA ?`,...two(v<=73,'Récupérable : 73 € TTC au plus','Non récupérable : plus de 73 € TTC',['Toujours récupérable','Jamais récupérable'])}}),
+S('f_amo',3,'Amortissement oublié',"Tu as oublié de comptabiliser l'amortissement cette année.",'Déduction perdue',['Rattrapable l\'an prochain sans limite','Déduction doublée l\'an prochain','Aucune conséquence'],'CGI, art. 39 B',"L'amortissement minimal non comptabilisé (irrégulièrement différé) est définitivement perdu fiscalement."),
+S('f_l52',3,'Durée du contrôle',"Petite entreprise, sous les seuils. Vérification sur place : durée maximale ?",'3 mois',['1 mois','6 mois','2 ans'],'LPF, art. L52',"Pour les petites entreprises sous les seuils, la vérification sur place ne peut pas durer plus de 3 mois (sauf exceptions)."),
+];
+const QI={};Q.forEach(q=>QI[q.id]=q);
+
+/* ---------- ATOUTS, STRATÉGIES ---------- */
+const AT={
+ code:['Code annoté','+1 dégât à chaque bonne réponse.'],
+ rabat:['Rabat amidonné','+3 PV max.'],
+ stag:['Stagiaire','1 fois par combat : retire une mauvaise réponse.'],
+ agenda:['Agenda','+4 s au chrono.'],
+ plaid:['Plaidoirie','Coup double dès 2 bonnes réponses de suite (au lieu de 3).'],
+ hon:['Honoraires de résultat','+50 % d\'or.'],
+ souffle:['Second souffle','Une fois : à 0 PV, tu restes debout avec 4 PV.'],
+ robe:['Robe doublée','−1 dégât reçu (minimum 1).'],
+ fiche:['Fiche réflexe','+1 PV à chaque ennemi vaincu.'],
+};
+const ST={
+ spec:['Spécialiste','+1 dégât pour toute l\'affaire. −2 PV max.'],
+ reseau:['Réseau','+40 or. Les élites de ce monde ont +2 PV.'],
+ prud:['Prudence','Soigne 5 PV. Chrono −2 s dans ce monde.'],
+ audace:['Audace','Un atout tout de suite. Ennemis de ce monde : +1 PV.'],
+ forme:['Hygiène de vie','+3 PV max et soigne 3 PV.'],
+ veille:['Veille juridique','−20 or. +1 dégât dans ce monde.'],
+};
+const EN=[['Facture fantôme','Fournisseur fuyant','Clause piège','Client mauvais payeur','Contrat bancal'],['Associé gourmand','Statuts bancals','Gérant dépensier','Assemblée fantôme'],['Contrat précaire','Heures cachées','Licenciement bâclé','Planning infernal'],['TVA égarée','Charge douteuse','Pénalité rampante','Avis d\'imposition']];
+const BOSS=['Le Contrat léonin','L\'Assemblée houleuse','Le Dossier prud\'homal','Le Vérificateur','Le Grand Contrôle'];
+
+/* ---------- ÉTAT ---------- */
+let M={c:{},runs:0,wins:0,rang:0,rsel:0,best:0,tuto:0,mute:0,t:0};
+let G=null; // partie en cours
+let timer=0,tEnd=0,tLen=0,lock=false;
+const has=k=>G&&G.at.includes(k);
+const fxOn=k=>G&&G.fx.some(f=>f.k===k&&(f.f===undefined||f.f===G.fl)&&(f.n===undefined||f.n>0));
+
+function pack(){return{v:1,M,G,t:Date.now()}}
+function unpack(p){if(!p||p.v!==1||!p.M)return false;M=Object.assign({c:{},runs:0,wins:0,rang:0,rsel:0,best:0,tuto:0,mute:0},p.M);G=p.G||null;return true}
+let cloud=null,ct=0,syncTxt="Sauvegarde automatique dans l'application, sur cet appareil. Pour changer d'appareil, copie le code ci-dessous.";
+function save(){M.t=Date.now();const p=pack();try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}if(cloud){clearTimeout(ct);ct=setTimeout(()=>{ct=0;cloud.set({s:JSON.stringify(p),t:p.t}).catch(()=>{})},1200)}}
+const enc=()=>'DR1-'+btoa(unescape(encodeURIComponent(JSON.stringify(pack()))));
+const dec=s=>{s=(s||'').replace(/\s+/g,'');if(!s.startsWith('DR1-'))throw 0;if(!unpack(JSON.parse(decodeURIComponent(escape(atob(s.slice(4)))))))throw 0;save()};
+let lastT=0;try{const s=localStorage.getItem(KEY);if(s){const p=JSON.parse(s);if(unpack(p))lastT=p.t||0}}catch(e){}
+
+/* ---------- SON ---------- */
+let AC=null;
+function snd(k){if(M.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;const f={ok:[520,780],ko:[220,110],hit:[300,600],win:[520,1040],coin:[900,1200],tap:[400,420]}[k]||[400,400];o.type=k==='ko'?'sawtooth':'triangle';o.frequency.setValueAtTime(f[0],t);o.frequency.exponentialRampToValueAtTime(f[1],t+.15);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.26)}catch(e){}}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+
+/* ---------- DESSINS ---------- */
+const SW='<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M20 3l3 0 0 3-10 10-3-3z" fill="#e9eef0"/><path d="M8 14l4 4-2 2-1-1-3 3-2-2 3-3-1-1z" fill="#f0c04f"/></svg>';
+function face(cx,cy,s,mad){return `<g><ellipse cx="${cx-9*s}" cy="${cy}" rx="${5*s}" ry="${6*s}" fill="#fff"/><ellipse cx="${cx+9*s}" cy="${cy}" rx="${5*s}" ry="${6*s}" fill="#fff"/><circle cx="${cx-8*s}" cy="${cy+1*s}" r="${2.6*s}" fill="#1a080d"/><circle cx="${cx+8*s}" cy="${cy+1*s}" r="${2.6*s}" fill="#1a080d"/><path d="M${cx-16*s} ${cy-9*s}l${11*s} ${mad?5*s:2*s}M${cx+16*s} ${cy-9*s}l${-11*s} ${mad?5*s:2*s}" stroke="#1a080d" stroke-width="${3*s}" stroke-linecap="round"/><path d="M${cx-8*s} ${cy+14*s}q${8*s} ${-6*s} ${16*s} 0" stroke="#1a080d" stroke-width="${3*s}" fill="none" stroke-linecap="round"/></g>`}
+function eSVG(z,boss,elite){
+ const c=ZN[z].c,sh='<ellipse cx="100" cy="188" rx="60" ry="9" fill="#000" opacity=".35"/>';let b='';
+ if(z===0)b=`<path d="M55 30h80l15 15v130H55z" fill="#f4e6c8"/><path d="M135 30v15h15z" fill="#d9c49a"/><path d="M68 120h60M68 132h50M68 144h56" stroke="#b9a274" stroke-width="4"/><circle cx="128" cy="160" r="14" fill="#c0392b"/><circle cx="128" cy="160" r="7" fill="#e74c3c"/>`;
+ else if(z===1)b=`<path d="M45 52h40l10 12h60v116H45z" fill="${c}"/><path d="M45 72h110v108H45z" fill="#5d93e6"/><rect x="70" y="140" width="60" height="18" rx="4" fill="#e6efff"/>`;
+ else if(z===2)b=`<rect x="52" y="36" width="96" height="144" rx="10" fill="#ffd2b8"/><rect x="52" y="36" width="96" height="26" rx="10" fill="${c}"/><circle cx="100" cy="146" r="20" fill="#fff" stroke="#e0703a" stroke-width="5"/><path d="M100 146v-12M100 146l9 5" stroke="#1a080d" stroke-width="4" stroke-linecap="round"/>`;
+ else if(z===3)b=`<rect x="36" y="58" width="128" height="112" rx="8" fill="#ece1ff"/><path d="M36 64l64 52 64-52" fill="none" stroke="#a37ff0" stroke-width="6"/><rect x="128" y="68" width="26" height="30" fill="${c}" stroke="#fff" stroke-width="3" stroke-dasharray="3 3"/>`;
+ else b=`<path d="M40 50h120v130H40z" fill="#7a1f2b"/><path d="M48 58h104v114H48z" fill="#b8323f"/><text x="100" y="160" text-anchor="middle" font-size="40" font-weight="900" fill="#f0c04f" font-family="Rubik,sans-serif">§</text>`;
+ const crown=boss?`<path d="M70 26l10 16 20-22 20 22 10-16 4 26H66z" fill="#f0c04f" stroke="#7a5a10" stroke-width="2"/>`:'';
+ const aura=elite?`<circle cx="100" cy="110" r="92" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="8 10" opacity=".7"/>`:'';
+ const fy=z===3?108:z===1?104:90;
+ return `<svg viewBox="0 0 200 200" role="img" aria-label="ennemi">${sh}${aura}<g class="bob">${b}${crown}${face(100,fy,1,boss||elite)}</g></svg>`;
+}
+const DI={combat:['#ff5a4f','Affaire','Gagne de l\'or'],elite:['#f0c04f','Affaire coriace','Un atout à la clé'],ev:['#7fb2ff','Imprévu','Bonus… ou malus'],shop:['#41c7a8','Cabinet','Acheter de l\'aide'],rest:['#c59bff','Pause café','Soigner ou s\'entraîner'],boss:['#ff5a4f','Audience finale','Le boss du monde']};
+const dIco=(k)=>{const c=DI[k][0];return `<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M8 42V12a14 14 0 0 1 28 0v30z" fill="${c}"/><path d="M12 42V13a10 10 0 0 1 20 0v29z" fill="#1a080d" opacity=".45"/><circle cx="28" cy="28" r="2.4" fill="${c}"/></svg>`};
+const titleArt=`<svg viewBox="0 0 320 200" role="img" aria-label="Une épée plantée dans un code"><ellipse cx="160" cy="186" rx="120" ry="10" fill="#000" opacity=".35"/><path d="M60 120l100-20 100 20v58l-100 10-100-10z" fill="#7a1f2b"/><path d="M60 120l100-20v88l-100-10z" fill="#b8323f"/><path d="M160 100l100 20v58l-100 10z" fill="#9a2836"/><path d="M68 126l90-18v74l-90-8z" fill="#f4e6c8"/><path d="M162 108l90 18v56l-90 8z" fill="#e6d4ad"/><path d="M80 140l66-10M80 152l66-10M80 164l50-6M174 132l66 12M174 146l66 12" stroke="#b9a274" stroke-width="3"/><path d="M153 6h14v110l-7 12-7-12z" fill="#e9eef0"/><path d="M160 6v118" stroke="#9fb2b8" stroke-width="2"/><rect x="134" y="-4" width="52" height="10" rx="4" fill="#f0c04f" transform="translate(0 12)"/><text x="225" y="70" font-size="54" font-weight="900" fill="#41c7a8" font-family="Rubik,sans-serif">§</text></svg>`;
+
+/* ---------- OUTILS DE PARTIE ---------- */
+const maxHP=()=>(M.rsel>=4?9:12)+(has('rabat')?3:0)+G.hpx;
+function addAt(k){if(!G.at.includes(k)){G.at.push(k);if(k==='rabat'){G.hp+=3}}}
+function newAt(n){return shuf(Object.keys(AT).filter(k=>!G.at.includes(k))).slice(0,n)}
+const gold=n=>Math.round(n*(has('hon')?1.5:1));
+const nOpt=()=>{let n=G.fl===0?3:G.fl===1?3:4;if(M.runs<=1&&G.fl===0&&G.kills<2)n=2;if(G.cb&&(G.cb.e.elite||G.cb.e.boss))n++;if(M.rsel>=2)n=4;return Math.min(4,n)};
+const tOn=()=>M.rsel>=1||G.fl>=2||(G.fl===1&&G.cb&&(G.cb.e.elite||G.cb.e.boss));
+const tLim=()=>Math.max(6,15-G.fl+(has('agenda')?4:0)-(fxOn('ins')?3:0)-(fxOn('prud')?2:0)-(fxOn('panne')?2:0));
+const pDmg=()=>1+(has('code')?1:0)+G.dmgx+(fxOn('veille')?1:0);
+const eDmg=e=>Math.max(1,e.dmg+(fxOn('rep')&&e.elite?1:0)+(M.rsel>=5?1:0)-(has('robe')?1:0));
+const steps=f=>f<4?3:1;
+
+function weight(id){const m=M.c[id];if(!m)return 1.3;if(m.l===0)return 4;if(m.s>=4)return .3;if(m.s>=2)return .7;return 1.6}
+function drawQ(z){
+ const recent=G.recent||[];let pool=Q.filter(q=>(z===4||q.z===z)&&!recent.includes(q.id));
+ if(z===4||(G.cb&&G.cb.e.boss)){const weak=Q.filter(q=>M.c[q.id]&&M.c[q.id].l===0&&!recent.includes(q.id));if(weak.length&&R0()<.35)pool=weak}
+ if(!pool.length)pool=Q.filter(q=>z===4||q.z===z);
+ let tot=0;const ws=pool.map(q=>{const w=weight(q.id);tot+=w;return w});let r=R0()*tot,i=0;while(r>ws[i]&&i<pool.length-1){r-=ws[i];i++}
+ const q=pool[i],o=q.g?q.g():q;G.recent=[q.id].concat(recent).slice(0,8);
+ const w=shuf((o.w||q.w).filter(x=>x!==o.a)).slice(0,nOpt()-1);
+ return{id:q.id,n:q.n,t:o.t||q.t,a:o.a||q.a,s:o.s||q.s,x:o.x||q.x,o:shuf([o.a||q.a].concat(w)),gone:[]};
+}
+function learn(id,ok){const m=M.c[id]||(M.c[id]={n:0,k:0,s:0,l:1});m.n++;if(ok){m.k++;m.s++;m.l=1}else{m.s=0;m.l=0;G.miss[id]=(G.miss[id]||0)+1}}
+
+/* ---------- ÉCRANS ---------- */
+const H=s=>{app.innerHTML=s;app.scrollTop=0;window.scrollTo(0,0)};
+const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
+function hud(){const mh=maxHP();return `<div class="hud"><span>PV</span><div class="bar"><i style="width:${Math.max(0,G.hp/mh*100)}%"></i><b>${G.hp} / ${mh}</b></div><span class="au">${G.or} or</span></div><div class="row sm dim"><span>${ZN[G.fl].n} · ${ZN[G.fl].d}</span>${G.at.map(k=>`<span class="chip">${AT[k][0]}</span>`).join('')}</div>`}
+const topBar=t=>`<div class="top"><button class="ico" id="home" aria-label="Menu">≡</button><b>${t||''}</b><button class="ico" id="snd" aria-label="Son">${M.mute?'×':'♪'}</button></div>`;
+function bindTop(){on('home',()=>{stopT();title()});on('snd',()=>{M.mute=M.mute?0:1;save();go()})}
+
+function title(){
+ stopT();const seen=Object.keys(M.c).length,mast=Object.values(M.c).filter(m=>m.s>=3).length;
+ H(`<div class="top"><span></span><button class="ico" id="snd" aria-label="Son">${M.mute?'×':'♪'}</button></div>
+ <h1>Dernier Recours</h1><p class="dim">Les situations t'attaquent. La bonne règle de droit est ton arme.</p>
+ <div class="stage" style="height:190px">${titleArt}</div>
+ <div class="col">
+ ${G?`<button class="btn main" id="cont">Reprendre l'affaire · ${ZN[G.fl].n}</button>`:''}
+ <button class="btn ${G?'':'main'}" id="new">${G?'Nouvelle affaire (abandonner)':'Nouvelle affaire'}</button>
+ ${M.rang>0?`<div class="panel"><div class="row" style="justify-content:space-between"><b>Rang ${M.rsel}</b><span class="row"><button class="ico" id="rm" aria-label="Rang moins">−</button><button class="ico" id="rp" aria-label="Rang plus">+</button></span></div><p class="sm dim">${rangTxt(M.rsel)}</p></div>`:''}
+ <button class="btn" id="cdx">Codex des règles <small class="dim">· ${mast} maîtrisées / ${Q.length}</small></button>
+ <button class="btn ghost" id="sv">Sauvegarde</button>
+ </div>
+ <p class="sm dim">Affaires : ${M.runs} · Gagnées : ${M.wins} · Plus loin : ${ZN[Math.min(4,M.best)].n}</p>
+ <p class="sm dim">Contenu : Code civil, Code de commerce, Code du travail, Code de la consommation, CGI et LPF (Légifrance), en vigueur à fin 2025. Vérifie toujours les montants et seuils sur Légifrance.</p>`);
+ on('cont',()=>go());on('new',()=>{if(G&&!app.dataset.c){app.dataset.c=1;toast('Touche encore pour abandonner');setTimeout(()=>delete app.dataset.c,2500);return}delete app.dataset.c;newRun()});
+ on('cdx',()=>codex(0));on('sv',saveScr);on('snd',()=>{M.mute=M.mute?0:1;save();title()});
+ on('rm',()=>{M.rsel=Math.max(0,M.rsel-1);save();title()});on('rp',()=>{M.rsel=Math.min(M.rang,M.rsel+1);save();title()});
+}
+function rangTxt(r){return['Normal.','Chrono partout.','Toujours 4 réponses.','Ennemis +1 PV.','PV max réduits.','Ennemis +1 dégât.'].slice(0,r+1).join(' ')}
+
+function newRun(){
+ M.runs++;G={fl:0,step:0,hp:0,hpx:0,dmgx:0,or:20,at:[],fx:[],it:{jur:1,cafe:0,delai:0},kills:0,recent:[],miss:{},dec:[],scr:'dec',souffle:0};
+ G.hp=maxHP();G.decOpts=shuf(Object.keys(ST)).slice(0,3);save();go();
+}
+function go(){if(!G)return title();({dec:decision,map,cb:combat,ev:event,shop,rest,rew:reward,dead,win,quiz}[G.scr]||map)()}
+
+function decision(){
+ H(`${topBar('Décision importante')}${hud()}<h2>${ZN[G.fl].n}</h2><p class="dim">${G.fl===0?'Ta première affaire commence. Choisis ta ligne de défense.':'Nouveau monde. Choisis ta stratégie : elle pèse lourd.'}</p>
+ <div class="col">${G.decOpts.map(k=>`<button class="btn" id="d_${k}">${ST[k][0]}<br><small class="dim">${ST[k][1]}</small></button>`).join('')}</div>
+ ${G.dec.length?`<p class="sm dim">Tes choix : ${G.dec.map(k=>ST[k][0]).join(' · ')}</p>`:''}`);
+ bindTop();
+ G.decOpts.forEach(k=>on('d_'+k,()=>{
+  G.dec.push(k);const f=G.fl;
+  if(k==='spec'){G.dmgx++;G.hpx-=2}
+  if(k==='reseau'){G.or+=40;G.fx.push({k:'res',f})}
+  if(k==='prud'){G.fx.push({k:'prud',f})}
+  if(k==='audace'){G.fx.push({k:'aud',f});const a=newAt(1)[0];if(a){addAt(a);toast('Atout : '+AT[a][0])}}
+  if(k==='forme'){G.hpx+=3;G.hp+=3}
+  if(k==='veille'){G.or=Math.max(0,G.or-20);G.fx.push({k:'veille',f})}
+  G.hp=Math.min(maxHP(),G.hp+(k==='prud'?5:k==='forme'?3:0));
+  G.scr='map';G.doors=null;save();snd('tap');go();
+ }));
+}
+
+function map(){
+ if(!G.doors)G.doors=mkDoors();
+ const n=steps(G.fl);
+ H(`${topBar(ZN[G.fl].d)}${hud()}<div class="dots">${Array.from({length:n+1},(_,i)=>`<span class="${i<G.step?'d':i===G.step?'c':''}"></span>`).join('')}</div>
+ <h2>${G.step>=n?'L\'audience t\'attend':'Choisis ta porte'}</h2>
+ <div class="col">${G.doors.map((k,i)=>`<button class="btn door" id="door${i}">${dIco(k)}<span>${k==='boss'?BOSS[G.fl]:DI[k][1]}<small>${DI[k][2]}</small></span></button>`).join('')}</div>
+ ${M.tuto<1?'<p class="sm dim">Tu avances de porte en porte. Le boss ferme chaque monde.</p>':''}
+ ${G.it.jur+G.it.cafe+G.it.delai?`<p class="sm dim">Sac : ${G.it.jur} jurisprudence · ${G.it.cafe} café · ${G.it.delai} délai de grâce</p>`:''}`);
+ bindTop();
+ G.doors.forEach((k,i)=>on('door'+i,()=>{snd('tap');G.doors=null;enter(k)}));
+}
+function mkDoors(){
+ const n=steps(G.fl);if(G.step>=n)return['boss'];
+ if(G.fl===4)return['shop','rest'];
+ if(M.runs<=1&&G.fl===0&&G.step===0)return['combat'];
+ const bag=['combat','combat','combat','elite','ev','ev','shop','rest'];let o=shuf(bag).filter((v,i,a)=>a.indexOf(v)===i);
+ if(G.step===0)o=o.filter(k=>k!=='elite');
+ o=o.slice(0,3);if(!o.includes('combat'))o[0]='combat';
+ if(G.step===n-1&&!o.some(k=>k==='shop'||k==='rest'))o[2]=pick(['shop','rest']);
+ if(fxOn('aud')&&!o.includes('elite')&&G.step>0)o[1]='elite';
+ return shuf(o);
+}
+function enter(k){
+ if(k==='combat'||k==='elite'||k==='boss'){
+  const boss=k==='boss',elite=k==='elite',f=G.fl;
+  let hp=boss?(f===4?16:7+Math.ceil(f*1.5)):(elite?5:3)+f;
+  if(M.rsel>=3)hp++;if(elite&&fxOn('res'))hp+=2;if(fxOn('aud'))hp++;
+  const z=f;const name=boss?BOSS[f]:pick(EN[Math.min(3,f)]);
+  G.cb={e:{name,z,hp,max:hp,dmg:[1,2,2,3,3][f],elite,boss},streak:0,q:null,stag:0};
+  G.scr='cb';
+ }else if(k==='ev'){G.evk=pickEv();G.scr='ev'}
+ else if(k==='shop'){G.shop=mkShop();G.scr='shop'}
+ else G.scr='rest';
+ save();go();
+}
+
+/* ---------- COMBAT ---------- */
+function stopT(){clearInterval(timer);timer=0}
+function combat(){
+ const c=G.cb,e=c.e;if(!c.q)c.q=drawQ(e.z===4?4:e.z),save();
+ const q=c.q;
+ H(`${topBar(e.boss?'Audience':e.elite?'Affaire coriace':'Affaire')}${hud()}
+ <div class="stage" id="stg">${eSVG(e.z,e.boss,e.elite)}</div>
+ <div class="row" style="justify-content:space-between"><b>${e.name}</b><span class="dim sm">frappe : ${eDmg(e)} PV</span></div>
+ <div class="bar" style="height:10px"><i style="width:${e.hp/e.max*100}%;background:${ZN[e.z].c}"></i></div>
+ <div class="bub">${q.t}</div>
+ ${tOn()?'<div class="tim"><i id="ti"></i></div>':''}
+ <div class="col" id="ops">${q.o.map((o,i)=>`<button class="btn opt${q.gone.includes(o)?' gone':''}" id="o${i}">${SW}<span>${o}</span></button>`).join('')}</div>
+ <div class="its"><button class="it" id="iJ" ${G.it.jur?'':'disabled'}>Jurisprudence ×${G.it.jur}</button><button class="it" id="iC" ${G.it.cafe&&G.hp<maxHP()?'':'disabled'}>Café ×${G.it.cafe}</button><button class="it" id="iD" ${G.it.delai?'':'disabled'}>Délai ×${G.it.delai}</button>${has('stag')?`<button class="it" id="iS" ${c.stag?'disabled':''}>Stagiaire</button>`:''}</div>
+ ${M.tuto<1?'<p class="sm dim">Touche la bonne règle pour frapper. Une erreur te coûte des PV.</p>':''}`);
+ bindTop();lock=false;
+ q.o.forEach((o,i)=>on('o'+i,()=>answer(o)));
+ on('iJ',()=>{if(lock||!G.it.jur)return;G.it.jur--;rm(2);});
+ on('iS',()=>{if(lock||c.stag)return;c.stag=1;rm(1)});
+ on('iC',()=>{if(lock||!G.it.cafe)return;G.it.cafe--;G.hp=Math.min(maxHP(),G.hp+4);save();snd('ok');combat()});
+ on('iD',()=>{if(lock||!G.it.delai)return;G.it.delai--;c.q=null;save();combat()});
+ stopT();
+ if(tOn()){tLen=tLim()*1000;tEnd=Date.now()+tLen;const ti=document.getElementById('ti');timer=setInterval(()=>{const l=tEnd-Date.now();if(ti)ti.style.width=Math.max(0,l/tLen*100)+'%';if(l<=0){stopT();answer(null)}},100)}
+}
+function rm(n){const q=G.cb.q;const live=q.o.filter(o=>o!==q.a&&!q.gone.includes(o));shuf(live).slice(0,Math.min(n,live.length-0)).forEach(o=>{if(q.o.length-q.gone.length>2)q.gone.push(o)});save();const keep=tEnd-Date.now();combat();if(tOn()&&keep>0){tEnd=Date.now()+keep}}
+function answer(o){
+ if(lock)return;lock=true;stopT();
+ const c=G.cb,e=c.e,q=c.q,ok=o===q.a,fast=!window.__slow&&tOn()&&tEnd-Date.now()>tLen*.75;
+ learn(q.id,ok);M.tuto=Math.max(M.tuto,G.kills>=1?1:0);
+ const btns=[...document.querySelectorAll('.opt')];btns.forEach(b=>{const t=b.textContent;if(t===q.a)b.classList.add('ok');else if(t===o)b.classList.add('ko')});
+ const stg=document.getElementById('stg');
+ if(ok){
+  c.streak++;let d=pDmg()+(fast?1:0);const combo=c.streak>=(has('plaid')?2:3);if(combo){d*=2;c.streak=0}
+  e.hp=Math.max(0,e.hp-d);snd('hit');
+  stg.classList.add('hit');stg.insertAdjacentHTML('beforeend',`<div class="dmg g">−${d}${combo?' COUP DOUBLE':fast?' VIF':''}</div>`);
+  c.q=null;save();
+  const ops=document.getElementById('ops');ops.insertAdjacentHTML('afterend',`<p class="src">${q.s}</p>`);
+  setTimeout(()=>{if(G.scr!=='cb')return;if(e.hp<=0)victory();else combat()},1150);
+ }else{
+  c.streak=0;let d=eDmg(e);G.hp-=d;snd('ko');app.classList.add('shake');setTimeout(()=>app.classList.remove('shake'),400);
+  if(G.hp<=0&&has('souffle')&&!G.souffle){G.souffle=1;G.hp=4;toast('Second souffle !')}
+  c.q=null;save();
+  const ops=document.getElementById('ops');
+  ops.insertAdjacentHTML('afterend',`<div class="panel ko"><b>${o===null?'Trop lent !':'Raté.'} −${d} PV</b><p>${q.x}</p><p class="src">${q.s}</p><button class="btn main" id="gotit">Compris</button></div>`);
+  document.querySelector('.panel.ko').scrollIntoView({behavior:'smooth',block:'center'});
+  on('gotit',()=>{if(G.hp<=0)die();else combat()});
+ }
+}
+function victory(){
+ const e=G.cb.e;G.kills++;if(has('fiche'))G.hp=Math.min(maxHP(),G.hp+1);
+ G.fx.forEach(f=>{if(f.n)f.n--});
+ let g=gold(e.boss?35:e.elite?24+G.fl*4:9+G.fl*4+ri(0,6));G.or+=g;snd('coin');
+ const loot=[];if(!e.boss&&R0()<.3){const k=pick(['jur','cafe','delai']);G.it[k]++;loot.push({jur:'Jurisprudence',cafe:'Café',delai:'Délai de grâce'}[k])}
+ G.rw={g,loot,at:(e.elite||e.boss)?newAt(e.boss&&G.fl===4?0:2):[],boss:e.boss};
+ if(e.boss&&G.fl===4){G.cb=null;G.scr='win';M.wins++;M.best=5;if(M.rsel===M.rang&&M.rang<5)M.rang++;save();return go()}
+ if(e.boss)G.hp=Math.min(maxHP(),G.hp+3);
+ G.cb=null;G.scr='rew';save();go();
+}
+function reward(){
+ const r=G.rw;
+ H(`${topBar('Gagné')}${hud()}<h2>${r.boss?'Monde terminé !':'Affaire gagnée'}</h2>
+ <p><span class="au">+${r.g} or</span>${r.loot.map(l=>' · '+l).join('')}${r.boss?' · +3 PV':''}</p>
+ ${r.at.length?`<p class="dim">Choisis un atout :</p><div class="col">${r.at.map(k=>`<button class="btn" id="a_${k}">${AT[k][0]}<br><small class="dim">${AT[k][1]}</small></button>`).join('')}</div>`:''}
+ <button class="btn ${r.at.length?'ghost':'main'}" id="nx">${r.at.length?'Aucun':'Continuer'}</button>`);
+ bindTop();
+ const nx=()=>{G.rw=null;if(r.boss){G.fl++;M.best=Math.max(M.best,G.fl);G.step=0;G.decOpts=shuf(Object.keys(ST).filter(k=>!(k==='spec'&&G.dec.includes('spec')))).slice(0,3);G.scr='dec';G.hp=Math.min(maxHP(),G.hp)}else{G.step++;G.scr='map'}G.doors=null;save();go()};
+ r.at.forEach(k=>on('a_'+k,()=>{addAt(k);G.hp=Math.min(maxHP(),G.hp);snd('ok');nx()}));on('nx',nx);
+}
+function dead(){
+ const miss=Object.entries(G.miss).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ H(`${topBar('')}<h2>Recours rejeté.</h2><p class="dim">Tu tombes dans ${ZN[G.fl].n}. ${G.kills} affaires gagnées.</p>
+ <div class="stage" style="height:150px">${eSVG(Math.min(G.fl,4),G.fl===4,false)}</div>
+ ${miss.length?`<p><b>Ce qui t'a fait tomber :</b></p><div class="col">${miss.map(([id])=>{const q=QI[id];return `<div class="rule"><b>${q.n}</b><span class="sm">${q.x}</span><br><span class="src">${q.s}</span></div>`}).join('')}</div><p class="sm dim">Ces règles reviendront plus souvent.</p>`:''}
+ <button class="btn main" id="again">Nouvelle affaire</button><button class="btn ghost" id="tt">Menu</button>`);
+ bindTop();on('again',()=>{G=null;newRun()});on('tt',()=>{G=null;save();title()});
+}
+function die(){G.scr='dead';G.hp=0;save();snd('ko');go()}
+function win(){
+ H(`${topBar('')}<h2>Affaire classée. Tu gagnes.</h2><div class="stage" style="height:180px">${titleArt}</div>
+ <p>Tous les mondes sont tombés devant toi.</p><p class="dim">${M.rang>M.rsel||M.rsel<5?'Nouveau rang débloqué : ajuste-le depuis le menu.':'Rang maximal vaincu. Respect.'}</p>
+ <button class="btn main" id="tt">Menu</button>`);
+ bindTop();on('tt',()=>{G=null;save();title()});
+}
+
+/* ---------- IMPRÉVUS ---------- */
+const EV={
+ pari:{t:"Un confrère te lance un pari : une question, quitte ou double.",o:[['Parier','Bonne réponse : +45 or. Mauvaise : −3 PV.'],['Refuser','Rien ne se passe.'],['Lui payer un café (−15 or)','+1 jurisprudence.']]},
+ nuit:{t:"Un dossier urgent tombe à 23 h.",o:[['Travailler toute la nuit','+35 or. Insomnie : chrono −3 s pendant 2 affaires.'],['Dormir','+3 PV.'],['Préparer un café','+1 café.']]},
+ louche:{t:"Un client riche propose un dossier douteux.",o:[['Accepter','+60 or. Réputation ternie : élites +1 dégât dans ce monde.'],['Refuser net','+1 PV max.'],['Négocier','+20 or.']]},
+ biblio:{t:"La bibliothèque du barreau est ouverte la nuit.",o:[['Étudier ta règle la plus faible','Bonne réponse : +1 dégât dans ce monde.'],['Emprunter un recueil','+1 jurisprudence.'],['Repartir','Rien.']]},
+ ancien:{t:"Un ancien client t'appelle à l'aide.",o:[['L\'aider gratuitement','−2 PV, un atout au hasard.'],['Lui facturer','+20 or.'],['Ne pas répondre','Rien.']]},
+ panne:{t:"Ton ordinateur rend l'âme.",o:[['En racheter un (−30 or)','Rien d\'autre.'],['Travailler à la main','Chrono −2 s dans ce monde.'],['Nuit à réparer','−3 PV.']]},
+ greve:{t:"Grève des transports. Tu arrives en retard à l'audience.",o:[['Courir','−2 PV.'],['Taxi (−20 or)','Rien d\'autre.'],['Demander un délai de grâce','+1 délai, −10 or.']]},
+};
+function pickEv(){return pick(Object.keys(EV))}
+function event(){
+ const e=EV[G.evk];
+ H(`${topBar('Imprévu')}${hud()}<h2>Imprévu</h2><div class="bub">${e.t}</div>
+ <div class="col">${e.o.map((o,i)=>`<button class="btn" id="e${i}" ${evOk(i)?'':'disabled'}>${o[0]}<br><small class="dim">${o[1]}</small></button>`).join('')}</div>`);
+ bindTop();e.o.forEach((o,i)=>on('e'+i,()=>{if(evOk(i))evDo(i)}));
+}
+function evOk(i){const k=G.evk;if(k==='pari'&&i===2)return G.or>=15;if(k==='panne'&&i===0)return G.or>=30;if(k==='greve'&&i===1)return G.or>=20;if(k==='greve'&&i===2)return G.or>=10;return true}
+function evDo(i){
+ const k=G.evk,f=G.fl,done=t=>{if(t)toast(t);G.step++;G.scr='map';G.doors=null;save();go()};snd('tap');
+ if(k==='pari'){if(i===0){G.qz={k:'pari',q:drawQ(f)};G.scr='quiz';save();return go()}if(i===2){G.or-=15;G.it.jur++}return done()}
+ if(k==='nuit'){if(i===0){G.or+=35;G.fx.push({k:'ins',n:2})}if(i===1)G.hp=Math.min(maxHP(),G.hp+3);if(i===2)G.it.cafe++;return done()}
+ if(k==='louche'){if(i===0){G.or+=60;G.fx.push({k:'rep',f})}if(i===1){G.hpx++;G.hp++}if(i===2)G.or+=20;return done()}
+ if(k==='biblio'){if(i===0){const weak=Q.filter(q=>(q.z===f||f===4)&&M.c[q.id]).sort((a,b)=>(M.c[a.id].s-M.c[b.id].s))[0];let q=drawQ(f);if(weak){const o=weak.g?weak.g():weak;q={id:weak.id,n:weak.n,t:o.t||weak.t,a:o.a||weak.a,s:o.s||weak.s,x:o.x||weak.x,o:shuf([o.a||weak.a].concat(shuf((o.w||weak.w).filter(x=>x!==(o.a||weak.a))).slice(0,3))),gone:[]}}G.qz={k:'biblio',q};G.scr='quiz';save();return go()}if(i===1)G.it.jur++;return done()}
+ if(k==='ancien'){if(i===0){G.hp-=2;const a=newAt(1)[0];if(a)addAt(a);if(G.hp<=0)return die();return done(a?'Atout : '+AT[a][0]:'')}if(i===1)G.or+=20;return done()}
+ if(k==='panne'){if(i===0)G.or-=30;if(i===1)G.fx.push({k:'panne',f});if(i===2){G.hp-=3;if(G.hp<=0)return die()}return done()}
+ if(k==='greve'){if(i===0){G.hp-=2;if(G.hp<=0)return die()}if(i===1)G.or-=20;if(i===2){G.or-=10;G.it.delai++}return done()}
+}
+function quiz(){
+ const z=G.qz,q=z.q;
+ H(`${topBar('Question')}${hud()}<h2>${z.k==='pari'?'Le pari':'Étude'}</h2><div class="bub">${q.t}</div>
+ <div class="col" id="ops">${q.o.map((o,i)=>`<button class="btn opt" id="o${i}">${SW}<span>${o}</span></button>`).join('')}</div>`);
+ bindTop();lock=false;
+ q.o.forEach((o,i)=>on('o'+i,()=>{if(lock)return;lock=true;const ok=o===q.a;learn(q.id,ok);
+  document.querySelectorAll('.opt').forEach(b=>{if(b.textContent===q.a)b.classList.add('ok');else if(b.textContent===o)b.classList.add('ko')});
+  let msg='';if(z.k==='pari'){if(ok){G.or+=45;msg='+45 or'}else{G.hp-=3;msg='−3 PV'}}else{if(ok){G.fx.push({k:'veille',f:G.fl});msg='+1 dégât dans ce monde'}else msg='Pas cette fois.'}
+  snd(ok?'ok':'ko');G.qz=null;G.step++;G.scr=G.hp<=0?'dead':'map';G.doors=null;save();
+  document.getElementById('ops').insertAdjacentHTML('afterend',`<div class="panel${ok?'':' ko'}"><b>${ok?'Juste !':'Raté.'} ${msg}</b>${ok?'':`<p>${q.x}</p>`}<p class="src">${q.s}</p><button class="btn main" id="gotit">Continuer</button></div>`);
+  on('gotit',()=>go());
+ }));
+}
+
+/* ---------- CABINET, PAUSE ---------- */
+const SHOP={jur:['Jurisprudence','Retire 2 mauvaises réponses.',22],cafe:['Café','Soigne 4 PV en combat.',18],delai:['Délai de grâce','Passe une question sans dégât.',26],pv:['Formation','+2 PV max.',45],soin:['Week-end','Soigne 6 PV maintenant.',30]};
+function mkShop(){const o=shuf(Object.keys(SHOP)).slice(0,3).map(k=>({k,p:SHOP[k][2]+G.fl*3,b:0}));const a=newAt(1)[0];if(a)o.push({k:'at:'+a,p:70+G.fl*5,b:0});return o}
+function shop(){
+ H(`${topBar('Cabinet')}${hud()}<h2>Le cabinet</h2><p class="dim">Une fois par article.</p>
+ <div class="col">${G.shop.map((s,i)=>{const at=s.k.startsWith('at:'),d=at?AT[s.k.slice(3)]:SHOP[s.k];return `<button class="btn" id="s${i}" ${s.b||G.or<s.p?'disabled':''}>${at?'Atout : ':''}${d[0]} <span class="au">· ${s.p} or</span><br><small class="dim">${s.b?'Acheté':d[1]}</small></button>`}).join('')}</div>
+ <button class="btn main" id="out">Sortir</button>`);
+ bindTop();
+ G.shop.forEach((s,i)=>on('s'+i,()=>{if(s.b||G.or<s.p)return;G.or-=s.p;s.b=1;snd('coin');if(s.k.startsWith('at:'))addAt(s.k.slice(3));else if(s.k==='pv'){G.hpx+=2;G.hp+=2}else if(s.k==='soin')G.hp=Math.min(maxHP(),G.hp+6);else G.it[s.k]++;save();shop()}));
+ on('out',()=>{G.shop=null;G.step++;G.scr='map';G.doors=null;save();go()});
+}
+function rest(){
+ const h=Math.ceil(maxHP()*.4);
+ H(`${topBar('Pause')}${hud()}<h2>Pause café</h2><p class="dim">Une seule action.</p>
+ <div class="col"><button class="btn" id="r1">Souffler<br><small class="dim">Soigne ${h} PV.</small></button>
+ <button class="btn" id="r2">Réviser une fiche<br><small class="dim">Une question : bonne réponse, +1 dégât dans ce monde.</small></button>
+ <button class="btn" id="r3">Plaider à vide<br><small class="dim">+2 PV max.</small></button></div>`);
+ bindTop();
+ on('r1',()=>{G.hp=Math.min(maxHP(),G.hp+h);snd('ok');G.step++;G.scr='map';G.doors=null;save();go()});
+ on('r2',()=>{G.evk='biblio';evDo(0)});
+ on('r3',()=>{G.hpx+=2;G.hp+=2;G.step++;G.scr='map';G.doors=null;save();go()});
+}
+
+/* ---------- CODEX, SAUVEGARDE ---------- */
+function codex(z){
+ const qs=Q.filter(q=>q.z===z),seen=qs.filter(q=>M.c[q.id]);
+ H(`<div class="top"><button class="ico" id="bk" aria-label="Retour">←</button><b>Codex</b><span style="width:44px"></span></div>
+ <div class="tabs">${[0,1,2,3].map(i=>`<button class="tab${i===z?' on':''}" id="t${i}">${ZN[i].d}</button>`).join('')}</div>
+ <p class="sm dim">${seen.length} / ${qs.length} règles rencontrées. ★ = maîtrise.</p>
+ <div class="col">${seen.map(q=>{const m=M.c[q.id],lv=Math.min(3,m.s);return `<button class="rule" id="r_${q.id}"><b>${q.n} <span class="lv">${'★'.repeat(lv)}${'☆'.repeat(3-lv)}</span></b><span class="src">${q.s}</span><span class="sm" hidden id="x_${q.id}"><br>${q.x}</span></button>`}).join('')||'<p class="dim">Rien encore. Elles s\'ajoutent quand tu les croises.</p>'}</div>`);
+ on('bk',title);[0,1,2,3].forEach(i=>on('t'+i,()=>codex(i)));
+ seen.forEach(q=>on('r_'+q.id,()=>{const x=document.getElementById('x_'+q.id);x.hidden=!x.hidden}));
+}
+function saveScr(){
+ H(`<div class="top"><button class="ico" id="bk" aria-label="Retour">←</button><b>Sauvegarde</b><span style="width:44px"></span></div>
+ <p>${syncTxt}</p><button class="btn main" id="cp">Copier mon code</button><textarea id="code" readonly>${enc()}</textarea>
+ <p class="dim">Charger un code :</p><textarea id="imp" placeholder="DR1-..."></textarea><button class="btn" id="ld">Charger</button>`);
+ on('bk',title);
+ on('cp',()=>{const t=document.getElementById('code');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('Code copié'),()=>{try{document.execCommand('copy');toast('Code copié')}catch(e){toast('Sélectionne et copie le texte')}})});
+ on('ld',()=>{try{dec(document.getElementById('imp').value);toast('Partie chargée');title()}catch(e){toast('Code invalide')}});
+}
+
+window.addEventListener('pagehide',()=>{if(cloud&&ct){clearTimeout(ct);ct=0;const p=pack();cloud.set({s:JSON.stringify(p),t:p.t}).catch(()=>{})}});
+(async()=>{try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;const ref=db.collection('data/users/'+id).doc('save');const r=await ref.get();const v=r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined?r.data:r);let rt=0;if(v&&v.s){const p=JSON.parse(v.s);rt=p.t||0;if(rt>lastT&&unpack(p)){try{localStorage.setItem(KEY,v.s)}catch(e){}stopT();title()}}cloud=ref;syncTxt='Sauvegarde synchronisée avec ton compte Claude : reprends sur PC ou téléphone.';if(lastT>rt)save()}catch(e){}})();
+window.__DR={get G(){return G},get M(){return M},Q,answer:o=>answer(o),go};
+title();
+}
+</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
+</script>
+</body>
+</html>
