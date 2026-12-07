@@ -1407,9 +1407,25 @@ function evening(){const T=G.today;
  (T.up?`<p class="ask">Journée propre : les clients reviennent. Nouvelle amélioration : <em>${T.up}</em>.</p>`:'')+line+
  (low?`<div class="ev"><p>Ton compte est bas. Verser ${eur(1000)} de ton épargne au capital ? (épargne restante : ${eur(G.sav)})</p></div><button class="btn ghost" id="ap">Apporter ${eur(1000)}</button>`:'')+
  `<details class="aide"><summary>Les écritures du jour (${today.length})</summary><div class="journal"><table>${today.map(x=>x.ch.map(([s,k,a])=>`<tr><td${s==='C'?' class="c"':''}>${k} ${sn(k)}</td><td class="r">${s==='D'?eur(a):''}</td><td class="r">${s==='C'?eur(a):''}</td></tr>`).join('')).join('<tr class="sp"><td colspan="3"></td></tr>')}</table></div></details>`+
- `<button class="btn" id="ok">${G.day>=DAYS?'Clôturer l\'exercice':`Dormir · jour ${G.day+1}`}</button>`+tools();bindTools();
+ (!G.tuto&&!coach()&&today.some(x=>!x.fx&&OPS[x.k]&&OPS[x.k].L.length)?'<button class="btn ghost" id="rv">Relire ma journée</button>':'')+`<button class="btn" id="ok">${G.day>=DAYS?'Clôturer l\'exercice':`Dormir · jour ${G.day+1}`}</button>`+tools();bindTools();if($('rv'))$('rv').onclick=review;
  if(low)$('ap').onclick=()=>{ent({k:'apport',v:{a:1000},txt:OPS.apport.t({a:1000})},head('Note l\'apport'),()=>{G.sav-=1000;toast('Écriture passée');setTimeout(evening,800)})};
  $('ok').onclick=nextDay}
+
+const canFix=()=>!!G&&!G.tuto&&!coach()&&!G.dj&&G.world<10&&!['inv','over','won','fin','audit','clos','amort'].includes(G.phase);
+const fixable=d0=>G.J.filter(x=>x.day>=d0&&!x.fx&&OPS[x.k]&&OPS[x.k].L.length&&x.ch&&x.ch.length);
+function redo(e,after){entry({k:e.k,v:e.v,n:e.n,txt:e.txt},head('Repasser l\'écriture','Tu avais passé :')+`<div class="lc fixold">${fmtL(e.ch)}</div><p class="sub">Passe-la de nouveau, juste cette fois.</p>`,ch=>{
+  const good=ch.length===e.co.length&&ch.every((l,j)=>l[0]===e.co[j][0]&&l[1]===e.co[j][1]);const nw=good?e.co:ch;
+  post(G.books,e.ch,true);post(G.books,nw);e.ch=nw;if(good&&e.err){e.err=0;miss(e.k,-1)}else if(!good)e.err=1;
+  save();top();toast('Écriture repassée');setTimeout(after,700)},{fix:1})}
+const fixLines=L=>`<div class="lines">${L.map(x=>`<button class="line" data-id="${x.id}"><span class="lt">Jour ${x.day} · ${x.txt}</span><span class="lc">${fmtL(x.ch)}</span><span class="la">${eur(x.v.a||x.v.ttc||0)}</span></button>`).join('')||'<p class="fine">Aucune écriture à corriger.</p>'}</div>`;
+const FIXSUB='Touche une écriture pour la repasser. Le jeu ne te dit pas si elle était juste : à toi de vérifier.';
+function review(){if(G.phase!=='evening')return go();top();
+ M.innerHTML=head('Relire ma journée',FIXSUB)+fixLines(fixable(G.day).filter(x=>x.day===G.day))+`<button class="btn ghost" id="back">Retour au soir</button>`;
+ $('back').onclick=evening;
+ M.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const e=G.J.find(x=>x.id===+b.dataset.id);if(e&&!e.fx)redo(e,review)})}
+function fixTab(){busy=true;const o=OUT();o.innerHTML=head('Corriger une écriture',FIXSUB+' Les 3 derniers jours.')+fixLines(fixable(G.day-3).reverse())+`<button class="btn ghost" id="jb">Retour au journal</button>`;
+ o.querySelector('#jb').onclick=journal;
+ o.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const e=G.J.find(x=>x.id===+b.dataset.id);if(!e||e.fx||!canFix())return;closeTab();redo(e,go)})}
 
 /* ======== fin de partie ======== */
 function topMiss(){return Object.entries(G.miss).filter(([k,v])=>v>=1&&OPS[k]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>`<li><b>${cap(OPS[k].lab)}</b> : ${OPS[k].L.map(([s,acc])=>`${s==='D'?'débit':'crédit'} ${acc==='X'?OPS[k].accs+' selon le cas':acc==='Y'?(OPS[k].accy||'44562 ou 44566 selon le cas'):acc+' '+sn(acc)}`).join(', ')}.</li>`).join('')}
@@ -1518,7 +1534,7 @@ function clos(){const T=G.today;if(!T.cl){T.cl={i:0,r0:resOf(G.books),err:0,j:0}
 /* ======== écrans outils ======== */
 function comptes(){busy=true;const b=G.books;if(!b)return back();OUT().innerHTML=head('Mes comptes','Ton bilan et le solde de chaque compte, selon tes écritures.')+bilanH(b,resOf(b))+`<p class="ask">Soldes</p><table class="tbl">${ALL.filter(k=>GW().includes(k)||b[k]).map(k=>{const s=isD(k)?b[k]:-b[k];return `<tr><td><b>${k}</b> ${AC[k][0]}</td><td class="r">${eur(Math.abs(s))} ${Math.abs(s)<.005?'':s>0?'D':'C'}</td></tr>`}).join('')}</table>
  <p class="note">D = solde débiteur, C = solde créditeur. Les achats vont en 607 et non en 37 : en France, le stock (37) ne se met à jour qu'à l'inventaire de fin d'exercice.</p><button class="btn" id="tok">Retour au jeu</button>`;OUT().querySelector('#tok').onclick=back}
-function journal(){busy=true;const L=G.J.slice(-30).reverse();OUT().innerHTML=head('Journal','Tes 30 dernières écritures.')+(L.length?`<div class="journal"><table><tr><th>Jour</th><th>Compte</th><th class="r">Débit</th><th class="r">Crédit</th></tr>${L.map(x=>x.ch.map(([s,k,a],j)=>`<tr${j===x.ch.length-1?' class="end"':''}>${j===0?`<td rowspan="${x.ch.length}">${x.day}</td>`:''}<td${s==='C'?' class="c"':''}>${k} ${sn(k)}</td><td class="r">${s==='D'?eur(a):''}</td><td class="r">${s==='C'?eur(a):''}</td></tr>`).join('')).join('')}</table></div>`:'<p>Aucune écriture pour l\'instant.</p>')+`<button class="btn" id="tok">Retour au jeu</button>`;OUT().querySelector('#tok').onclick=back}
+function journal(){busy=true;const L=G.J.slice(-30).reverse();OUT().innerHTML=head('Journal','Tes 30 dernières écritures.')+(L.length?`<div class="journal"><table><tr><th>Jour</th><th>Compte</th><th class="r">Débit</th><th class="r">Crédit</th></tr>${L.map(x=>x.ch.map(([s,k,a],j)=>`<tr${j===x.ch.length-1?' class="end"':''}>${j===0?`<td rowspan="${x.ch.length}">${x.day}</td>`:''}<td${s==='C'?' class="c"':''}>${k} ${sn(k)}</td><td class="r">${s==='D'?eur(a):''}</td><td class="r">${s==='C'?eur(a):''}</td></tr>`).join('')).join('')}</table></div>`:'<p>Aucune écriture pour l\'instant.</p>')+(canFix()&&fixable(G.day-3).length?'<button class="btn ghost" id="jfx">Corriger une écriture</button>':'')+`<button class="btn" id="tok">Retour au jeu</button>`;OUT().querySelector('#tok').onclick=back;const jf=OUT().querySelector('#jfx');if(jf)jf.onclick=fixTab}
 function saveView(){busy=true;const code=G||META.runs?'…':'';const o=OUT(),Q=x=>o.querySelector('#'+x);o.innerHTML=head('Sauvegarde',syncTxt)+(code?`<p class="ask">Ton code, à coller sur l'autre appareil :</p><textarea id="code" readonly>Préparation du code…</textarea><button class="btn" id="cp">Copier le code</button>`:'')+
  `<p class="ask" style="margin-top:18px">Charger un code :</p><textarea id="imp" placeholder="CR3-..."></textarea><button class="btn ghost" id="ld">Charger</button>${G?'<button class="btn ghost" id="rs">Abandonner cette partie</button>':''}<button class="btn ghost" id="sok">Retour</button>`;
  if(code){encZ().then(c=>{const t=Q('code');if(t)t.value=c});Q('cp').onclick=async()=>{const c=Q('code').value;if(!/^CR[23]-/.test(c))return;try{await navigator.clipboard.writeText(c);toast('Code copié')}catch(e){Q('code').select();toast('Sélectionné : copie-le')}}}
