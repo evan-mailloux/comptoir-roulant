@@ -1,4 +1,4 @@
-const V='recours-da88cea74d';
+const V='recours-a80c4651a1';
 const PRE=["./", "fonts/fonts.css", "fonts/rubik-latin-ext.woff2", "fonts/rubik-latin.woff2", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "manifest.webmanifest"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(PRE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('recours-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});

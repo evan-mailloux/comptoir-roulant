@@ -67,7 +67,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulat
 .panel{background:var(--bg2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .panel.ko{border:2px solid var(--ko)}
 .its{display:flex;gap:8px}
-.it{flex:1;min-height:48px;border-radius:12px;background:var(--bg2);font-size:13.5px;font-weight:700;padding:6px}
+.it{flex:1;min-height:56px;border-radius:12px;background:var(--bg2);font-size:13.5px;font-weight:700;padding:6px;line-height:1.2}.it small{display:block;font-weight:500;font-size:13px;color:var(--dim);margin-top:2px}.how{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:14px;padding:12px}.how b{display:block}.how .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ok);color:#0f2a24;display:grid;place-items:center;font-weight:900}button.chip{border:0;cursor:pointer;color:inherit}
 .it:disabled{opacity:.35}
 .door{display:flex;gap:12px;align-items:center;min-height:70px}
 .door svg{flex:none;width:44px;height:44px}
@@ -231,7 +231,7 @@ let lastT=0;try{const s=localStorage.getItem(KEY);if(s){const p=JSON.parse(s);if
 /* ---------- SON ---------- */
 let AC=null;
 function snd(k){if(M.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;const f={ok:[520,780],ko:[220,110],hit:[300,600],win:[520,1040],coin:[900,1200],tap:[400,420]}[k]||[400,400];o.type=k==='ko'?'sawtooth':'triangle';o.frequency.setValueAtTime(f[0],t);o.frequency.exponentialRampToValueAtTime(f[1],t+.15);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.26)}catch(e){}}
-function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
 
 /* ---------- DESSINS ---------- */
 const SW='<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M20 3l3 0 0 3-10 10-3-3z" fill="#e9eef0"/><path d="M8 14l4 4-2 2-1-1-3 3-2-2 3-3-1-1z" fill="#f0c04f"/></svg>';
@@ -279,7 +279,7 @@ function learn(id,ok){const m=M.c[id]||(M.c[id]={n:0,k:0,s:0,l:1});m.n++;if(ok){
 /* ---------- ÉCRANS ---------- */
 const H=s=>{app.innerHTML=s;app.scrollTop=0;window.scrollTo(0,0)};
 const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
-function hud(){const mh=maxHP();return `<div class="hud"><span>PV</span><div class="bar"><i style="width:${Math.max(0,G.hp/mh*100)}%"></i><b>${G.hp} / ${mh}</b></div><span class="au">${G.or} or</span></div><div class="row sm dim"><span>${ZN[G.fl].n} · ${ZN[G.fl].d}</span>${G.at.map(k=>`<span class="chip">${AT[k][0]}</span>`).join('')}</div>`}
+function hud(){const mh=maxHP();return `<div class="hud"><span>PV</span><div class="bar"><i style="width:${Math.max(0,G.hp/mh*100)}%"></i><b>${G.hp} / ${mh}</b></div><span class="au">${G.or} or</span></div><div class="row sm dim"><span>${ZN[G.fl].n} · ${ZN[G.fl].d}</span>${G.at.map(k=>`<button class="chip" data-at="${k}">${AT[k][0]} ⓘ</button>`).join('')}</div>`}
 const topBar=t=>`<div class="top"><button class="ico" id="home" aria-label="Menu">≡</button><b>${t||''}</b><button class="ico" id="snd" aria-label="Son">${M.mute?'×':'♪'}</button></div>`;
 function bindTop(){on('home',()=>{stopT();title()});on('snd',()=>{M.mute=M.mute?0:1;save();go()})}
 
@@ -290,6 +290,7 @@ function title(){
  <div class="stage" style="height:190px">${titleArt}</div>
  <div class="col">
  ${G?`<button class="btn main" id="cont">Reprendre l'affaire · ${ZN[G.fl].n}</button>`:''}
+ <button class="btn" id="how">Comment jouer</button>
  <button class="btn ${G?'':'main'}" id="new">${G?'Nouvelle affaire (abandonner)':'Nouvelle affaire'}</button>
  ${M.rang>0?`<div class="panel"><div class="row" style="justify-content:space-between"><b>Rang ${M.rsel}</b><span class="row"><button class="ico" id="rm" aria-label="Rang moins">−</button><button class="ico" id="rp" aria-label="Rang plus">+</button></span></div><p class="sm dim">${rangTxt(M.rsel)}</p></div>`:''}
  <button class="btn" id="cdx">Codex des règles <small class="dim">· ${mast} maîtrisées / ${Q.length}</small></button>
@@ -297,9 +298,24 @@ function title(){
  </div>
  <p class="sm dim">Affaires : ${M.runs} · Gagnées : ${M.wins} · Plus loin : ${ZN[Math.min(4,M.best)].n}</p>
  <p class="sm dim">Contenu : Code civil, Code de commerce, Code du travail, Code de la consommation, CGI et LPF (Légifrance), en vigueur à fin 2025. Vérifie toujours les montants et seuils sur Légifrance.</p>`);
- on('cont',()=>go());on('new',()=>{if(G&&!app.dataset.c){app.dataset.c=1;toast('Touche encore pour abandonner');setTimeout(()=>delete app.dataset.c,2500);return}delete app.dataset.c;newRun()});
- on('cdx',()=>codex(0));on('sv',saveScr);on('snd',()=>{M.mute=M.mute?0:1;save();title()});
+ on('cont',()=>go());on('new',()=>{if(G&&!app.dataset.c){app.dataset.c=1;toast('Touche encore pour abandonner');setTimeout(()=>delete app.dataset.c,2500);return}delete app.dataset.c;if(!M.how)return howto(true);newRun()});
+ on('how',()=>howto(false));on('cdx',()=>codex(0));on('sv',saveScr);on('snd',()=>{M.mute=M.mute?0:1;save();title()});
  on('rm',()=>{M.rsel=Math.max(0,M.rsel-1);save();title()});on('rp',()=>{M.rsel=Math.min(M.rang,M.rsel+1);save();title()});
+}
+function howto(start){
+ const L=[['Une affaire = une partie','Tu traverses 5 mondes : contrats, sociétés, social, fiscal, puis le Grand Contrôle. Si tes PV tombent à 0, tu recommences du début.'],
+ ['Les ennemis sont des situations','Chaque ennemi te pose une question. Touche la bonne règle : tu le frappes. Une erreur : il te frappe, et tu vois l\'explication.'],
+ ['Frappe plus fort','3 bonnes réponses de suite : coup double. Réponse rapide quand il y a un chrono : +1 dégât.'],
+ ['Les portes','Entre deux combats, tu choisis ta porte : affaire (de l\'or), affaire coriace (un atout), imprévu (bonus ou malus), cabinet (boutique), pause café (soin).'],
+ ['Les bonus du sac','En combat, en bas de l\'écran. Jurisprudence : enlève 2 mauvaises réponses. Café : rend 4 PV. Délai : change de question sans dégât. Tu les gagnes en combat ou au cabinet.'],
+ ['Les atouts','Des avantages permanents pour toute l\'affaire (plus de dégâts, plus de PV…). Ils s\'affichent sous ta barre de PV : touche-les pour revoir leur effet.'],
+ ['Les décisions importantes','Au début de chaque monde, tu choisis une stratégie. Elle a un avantage et souvent un prix.'],
+ ['Tu apprends en jouant','Les règles ratées reviennent plus souvent. Le Codex garde toutes les règles vues, avec leur article de loi.']];
+ H(`<div class="top"><button class="ico" id="bk" aria-label="Retour">←</button><b>Comment jouer</b><span style="width:44px"></span></div>
+ <div class="col">${L.map((l,i)=>`<div class="how"><span class="n">${i+1}</span><span><b>${l[0]}</b><span class="sm">${l[1]}</span></span></div>`).join('')}</div>
+ <button class="btn main" id="go">${start?'C\'est parti':'Compris'}</button>`);
+ const done=()=>{M.how=1;save();if(start)newRun();else title()};
+ on('bk',()=>{M.how=1;save();title()});on('go',done);
 }
 function rangTxt(r){return['Normal.','Chrono partout.','Toujours 4 réponses.','Ennemis +1 PV.','PV max réduits.','Ennemis +1 dégât.'].slice(0,r+1).join(' ')}
 
@@ -375,7 +391,7 @@ function combat(){
  <div class="bub">${q.t}</div>
  ${tOn()?'<div class="tim"><i id="ti"></i></div>':''}
  <div class="col" id="ops">${q.o.map((o,i)=>`<button class="btn opt${q.gone.includes(o)?' gone':''}" id="o${i}">${SW}<span>${o}</span></button>`).join('')}</div>
- <div class="its"><button class="it" id="iJ" ${G.it.jur?'':'disabled'}>Jurisprudence ×${G.it.jur}</button><button class="it" id="iC" ${G.it.cafe&&G.hp<maxHP()?'':'disabled'}>Café ×${G.it.cafe}</button><button class="it" id="iD" ${G.it.delai?'':'disabled'}>Délai ×${G.it.delai}</button>${has('stag')?`<button class="it" id="iS" ${c.stag?'disabled':''}>Stagiaire</button>`:''}</div>
+ <div class="its"><button class="it" id="iJ" ${G.it.jur?'':'disabled'}>Jurisprudence ×${G.it.jur}<small>Enlève 2 mauvaises réponses</small></button><button class="it" id="iC" ${G.it.cafe&&G.hp<maxHP()?'':'disabled'}>Café ×${G.it.cafe}<small>+4 PV</small></button><button class="it" id="iD" ${G.it.delai?'':'disabled'}>Délai ×${G.it.delai}<small>Change de question</small></button>${has('stag')?`<button class="it" id="iS" ${c.stag?'disabled':''}>Stagiaire<small>Enlève 1 mauvaise réponse</small></button>`:''}</div>
  ${M.tuto<1?'<p class="sm dim">Touche la bonne règle pour frapper. Une erreur te coûte des PV.</p>':''}`);
  bindTop();lock=false;
  q.o.forEach((o,i)=>on('o'+i,()=>answer(o)));
@@ -530,6 +546,7 @@ function saveScr(){
  on('ld',()=>{try{dec(document.getElementById('imp').value);toast('Partie chargée');title()}catch(e){toast('Code invalide')}});
 }
 
+app.addEventListener('click',e=>{const c=e.target.closest('[data-at]');if(c&&AT[c.dataset.at])toast(AT[c.dataset.at][0]+' : '+AT[c.dataset.at][1])});
 window.addEventListener('pagehide',()=>{if(cloud&&ct){clearTimeout(ct);ct=0;const p=pack();cloud.set({s:JSON.stringify(p),t:p.t}).catch(()=>{})}});
 (async()=>{try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;const ref=db.collection('data/users/'+id).doc('save');const r=await ref.get();const v=r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined?r.data:r);let rt=0;if(v&&v.s){const p=JSON.parse(v.s);rt=p.t||0;if(rt>lastT&&unpack(p)){try{localStorage.setItem(KEY,v.s)}catch(e){}stopT();title()}}cloud=ref;syncTxt='Sauvegarde synchronisée avec ton compte Claude : reprends sur PC ou téléphone.';if(lastT>rt)save()}catch(e){}})();
 window.__DR={get G(){return G},get M(){return M},Q,answer:o=>answer(o),go};
