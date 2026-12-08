@@ -67,7 +67,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulat
 .panel{background:var(--bg2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .panel.ko{border:2px solid var(--ko)}
 .its{display:flex;gap:8px}
-.it{flex:1;min-height:56px;border-radius:12px;background:var(--bg2);font-size:13.5px;font-weight:700;padding:6px;line-height:1.2}.it small{display:block;font-weight:500;font-size:13px;color:var(--dim);margin-top:2px}.how{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:14px;padding:12px}.how b{display:block}.how .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ok);color:#0f2a24;display:grid;place-items:center;font-weight:900}button.chip{border:0;cursor:pointer;color:inherit}
+.it{flex:1;min-height:56px;border-radius:12px;background:var(--bg2);font-size:13.5px;font-weight:700;padding:6px;line-height:1.2}.it small{display:block;font-weight:500;font-size:13px;color:var(--dim);margin-top:2px}.btn.sf{border:2px solid var(--au)}.btn.sf small{display:block;font-weight:500;font-size:13.5px}.hearts{display:flex;gap:4px}.hearts svg{width:24px;height:24px}.big{font-size:44px;font-weight:900;color:var(--au);line-height:1}.how{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:14px;padding:12px}.how b{display:block}.how .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ok);color:#0f2a24;display:grid;place-items:center;font-weight:900}button.chip{border:0;cursor:pointer;color:inherit}
 .it:disabled{opacity:.35}
 .door{display:flex;gap:12px;align-items:center;min-height:70px}
 .door svg{flex:none;width:44px;height:44px}
@@ -210,18 +210,18 @@ const ST={
  forme:['Hygiène de vie','+3 PV max et soigne 3 PV.'],
  veille:['Veille juridique','−20 or. +1 dégât dans ce monde.'],
 };
-const EN=[['Facture fantôme','Fournisseur fuyant','Clause piège','Client mauvais payeur','Contrat bancal'],['Associé gourmand','Statuts bancals','Gérant dépensier','Assemblée fantôme'],['Contrat précaire','Heures cachées','Licenciement bâclé','Planning infernal'],['TVA égarée','Charge douteuse','Pénalité rampante','Avis d\'imposition']];
 const BOSS=['Le Contrat léonin','L\'Assemblée houleuse','Le Dossier prud\'homal','Le Vérificateur','Le Grand Contrôle'];
 
 /* ---------- ÉTAT ---------- */
 let M={c:{},runs:0,wins:0,rang:0,rsel:0,best:0,tuto:0,mute:0,t:0};
 let G=null; // partie en cours
+let I=null; // Recours sans fin en cours
 let timer=0,tEnd=0,tLen=0,lock=false;
 const has=k=>G&&G.at.includes(k);
 const fxOn=k=>G&&G.fx.some(f=>f.k===k&&(f.f===undefined||f.f===G.fl)&&(f.n===undefined||f.n>0));
 
-function pack(){return{v:1,M,G,t:Date.now()}}
-function unpack(p){if(!p||p.v!==1||!p.M)return false;M=Object.assign({c:{},runs:0,wins:0,rang:0,rsel:0,best:0,tuto:0,mute:0},p.M);G=p.G||null;return true}
+function pack(){return{v:1,M,G,I,t:Date.now()}}
+function unpack(p){if(!p||p.v!==1||!p.M)return false;M=Object.assign({c:{},runs:0,wins:0,rang:0,rsel:0,best:0,tuto:0,mute:0},p.M);G=p.G||null;I=p.I||null;return true}
 let cloud=null,ct=0,syncTxt="Sauvegarde automatique dans l'application, sur cet appareil. Pour changer d'appareil, copie le code ci-dessous.";
 function save(){M.t=Date.now();const p=pack();try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}if(cloud){clearTimeout(ct);ct=setTimeout(()=>{ct=0;cloud.set({s:JSON.stringify(p),t:p.t}).catch(()=>{})},1200)}}
 const enc=()=>'DR1-'+btoa(unescape(encodeURIComponent(JSON.stringify(pack()))));
@@ -236,17 +236,39 @@ function toast(t){const d=document.createElement('div');d.className='toast';d.te
 /* ---------- DESSINS ---------- */
 const SW='<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M20 3l3 0 0 3-10 10-3-3z" fill="#e9eef0"/><path d="M8 14l4 4-2 2-1-1-3 3-2-2 3-3-1-1z" fill="#f0c04f"/></svg>';
 function face(cx,cy,s,mad){return `<g><ellipse cx="${cx-9*s}" cy="${cy}" rx="${5*s}" ry="${6*s}" fill="#fff"/><ellipse cx="${cx+9*s}" cy="${cy}" rx="${5*s}" ry="${6*s}" fill="#fff"/><circle cx="${cx-8*s}" cy="${cy+1*s}" r="${2.6*s}" fill="#1a080d"/><circle cx="${cx+8*s}" cy="${cy+1*s}" r="${2.6*s}" fill="#1a080d"/><path d="M${cx-16*s} ${cy-9*s}l${11*s} ${mad?5*s:2*s}M${cx+16*s} ${cy-9*s}l${-11*s} ${mad?5*s:2*s}" stroke="#1a080d" stroke-width="${3*s}" stroke-linecap="round"/><path d="M${cx-8*s} ${cy+14*s}q${8*s} ${-6*s} ${16*s} 0" stroke="#1a080d" stroke-width="${3*s}" fill="none" stroke-linecap="round"/></g>`}
-function eSVG(z,boss,elite){
- const c=ZN[z].c,sh='<ellipse cx="100" cy="188" rx="60" ry="9" fill="#000" opacity=".35"/>';let b='';
- if(z===0)b=`<path d="M55 30h80l15 15v130H55z" fill="#f4e6c8"/><path d="M135 30v15h15z" fill="#d9c49a"/><path d="M68 120h60M68 132h50M68 144h56" stroke="#b9a274" stroke-width="4"/><circle cx="128" cy="160" r="14" fill="#c0392b"/><circle cx="128" cy="160" r="7" fill="#e74c3c"/>`;
- else if(z===1)b=`<path d="M45 52h40l10 12h60v116H45z" fill="${c}"/><path d="M45 72h110v108H45z" fill="#5d93e6"/><rect x="70" y="140" width="60" height="18" rx="4" fill="#e6efff"/>`;
- else if(z===2)b=`<rect x="52" y="36" width="96" height="144" rx="10" fill="#ffd2b8"/><rect x="52" y="36" width="96" height="26" rx="10" fill="${c}"/><circle cx="100" cy="146" r="20" fill="#fff" stroke="#e0703a" stroke-width="5"/><path d="M100 146v-12M100 146l9 5" stroke="#1a080d" stroke-width="4" stroke-linecap="round"/>`;
- else if(z===3)b=`<rect x="36" y="58" width="128" height="112" rx="8" fill="#ece1ff"/><path d="M36 64l64 52 64-52" fill="none" stroke="#a37ff0" stroke-width="6"/><rect x="128" y="68" width="26" height="30" fill="${c}" stroke="#fff" stroke-width="3" stroke-dasharray="3 3"/>`;
- else b=`<path d="M40 50h120v130H40z" fill="#7a1f2b"/><path d="M48 58h104v114H48z" fill="#b8323f"/><text x="100" y="160" text-anchor="middle" font-size="40" font-weight="900" fill="#f0c04f" font-family="Rubik,sans-serif">§</text>`;
- const crown=boss?`<path d="M70 26l10 16 20-22 20 22 10-16 4 26H66z" fill="#f0c04f" stroke="#7a5a10" stroke-width="2"/>`:'';
+/* 3 monstres par monde : [nom, corps, visage x, visage y, taille] */
+const keys=()=>{let s='';for(let r=0;r<3;r++)for(let k=0;k<3;k++)s+=`<rect x="${64+k*25}" y="${88+r*26}" width="20" height="20" rx="4" fill="${r===2&&k===2?'#f0c04f':'#8f7cc4'}"/>`;return s};
+const MON=[
+ [['Contrat bancal',c=>`<path d="M55 30h80l15 15v130H55z" fill="#f4e6c8"/><path d="M135 30v15h15z" fill="#d9c49a"/><path d="M68 120h60M68 132h50M68 144h56" stroke="#b9a274" stroke-width="4"/><circle cx="128" cy="160" r="14" fill="#c0392b"/><circle cx="128" cy="160" r="7" fill="#e74c3c"/>`,100,90,1],
+  ['Clause piège',c=>`<rect x="50" y="40" width="100" height="130" fill="#f4e6c8"/><rect x="42" y="30" width="116" height="16" rx="8" fill="#d9c49a"/><rect x="42" y="164" width="116" height="16" rx="8" fill="#d9c49a"/><path d="M64 126h72l-6 14-6-14-6 14-6-14-6 14-6-14-6 14-6-14-6 14-6-14-6 14z" fill="#fff" stroke="#1a080d" stroke-width="2.5" stroke-linejoin="round"/><path d="M66 150h68" stroke="#b9a274" stroke-width="4"/>`,100,82,1],
+  ['Client mauvais payeur',c=>`<circle cx="72" cy="58" r="12" fill="#f0c04f" stroke="#a37b1a" stroke-width="3"/><circle cx="124" cy="44" r="9" fill="#f0c04f" stroke="#a37b1a" stroke-width="3"/><path d="M40 80h120a10 10 0 0 1 10 10v80a10 10 0 0 1-10 10H40a10 10 0 0 1-10-10V90a10 10 0 0 1 10-10z" fill="#8a5a2b"/><path d="M30 92h140v22H30z" fill="#a86f38"/><rect x="134" y="112" width="40" height="28" rx="6" fill="#6e4520"/><circle cx="152" cy="126" r="5" fill="${c}"/>`,86,140,1]],
+ [['Statuts bancals',c=>`<path d="M45 52h40l10 12h60v116H45z" fill="${c}"/><path d="M45 72h110v108H45z" fill="#5d93e6"/><rect x="70" y="140" width="60" height="18" rx="4" fill="#e6efff"/>`,100,104,1],
+  ['Associé gourmand',c=>`<ellipse cx="100" cy="132" rx="60" ry="50" fill="${c}"/><rect x="70" y="36" width="60" height="46" rx="4" fill="#1d2a44"/><rect x="70" y="66" width="60" height="9" fill="#c0392b"/><rect x="56" y="80" width="88" height="10" rx="4" fill="#1d2a44"/><path d="M168 176v-46M160 112v16a8 8 0 0 0 16 0v-16M168 112v16" stroke="#cfd8e6" stroke-width="4" stroke-linecap="round" fill="none"/>`,96,126,1],
+  ['Gérant dépensier',c=>`<path d="M70 156v24M130 156v24" stroke="#1a080d" stroke-width="7" stroke-linecap="round"/><rect x="28" y="60" width="144" height="98" rx="12" fill="#2f5fb3"/><rect x="28" y="78" width="144" height="18" fill="#1a080d"/><rect x="44" y="110" width="28" height="22" rx="4" fill="#f0c04f"/><path d="M44 146h56" stroke="#cfe0ff" stroke-width="5" stroke-linecap="round"/>`,124,122,.85]],
+ [['Heures cachées',c=>`<rect x="52" y="36" width="96" height="144" rx="10" fill="#ffd2b8"/><rect x="52" y="36" width="96" height="26" rx="10" fill="${c}"/><circle cx="100" cy="146" r="20" fill="#fff" stroke="#e0703a" stroke-width="5"/><path d="M100 146v-12M100 146l9 5" stroke="#1a080d" stroke-width="4" stroke-linecap="round"/>`,100,90,1],
+  ['Contrat précaire',c=>`<g transform="rotate(-9 100 110)"><rect x="52" y="36" width="96" height="140" rx="4" fill="#fff3ea"/><path d="M52 118l30 5-14 11 30 7 14-6" stroke="#c0392b" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M66 150h60M66 162h40" stroke="#e0b9a0" stroke-width="4"/></g><circle cx="98" cy="34" r="9" fill="${c}" stroke="#1a080d" stroke-width="3"/>`,100,84,1],
+  ['Licenciement bâclé',c=>`<rect x="28" y="66" width="144" height="106" rx="8" fill="#ffe1cc"/><path d="M28 72l72 50 72-50" fill="none" stroke="#e0703a" stroke-width="6" stroke-linejoin="round"/><circle cx="146" cy="148" r="17" fill="#c0392b"/><path d="M137 148h18" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M40 52l10 10M56 44l4 14M30 70l12 4" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`,88,144,.85]],
+ [['TVA égarée',c=>`<rect x="36" y="58" width="128" height="112" rx="8" fill="#ece1ff"/><path d="M36 64l64 52 64-52" fill="none" stroke="#a37ff0" stroke-width="6"/><rect x="128" y="68" width="26" height="30" fill="${c}" stroke="#fff" stroke-width="3" stroke-dasharray="3 3"/>`,100,108,1],
+  ['Charge douteuse',c=>`<path d="M62 22h76v152l-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8z" fill="#f7f2ff"/><path d="M74 126h52M74 138h40M74 150h48" stroke="#b9a5e6" stroke-width="4"/><text x="100" y="58" text-anchor="middle" font-size="26" font-weight="900" fill="#a37ff0" font-family="Rubik,sans-serif">?</text>`,100,92,1],
+  ['Avis d\'imposition',c=>`<rect x="50" y="24" width="100" height="160" rx="14" fill="#4b3a78"/><rect x="62" y="36" width="76" height="40" rx="5" fill="#bfe8d6"/>${keys()}`,100,56,.8]],
+ [['Le Code vivant',c=>`<path d="M40 50h120v130H40z" fill="#7a1f2b"/><path d="M48 58h104v114H48z" fill="#b8323f"/><text x="100" y="160" text-anchor="middle" font-size="40" font-weight="900" fill="#f0c04f" font-family="Rubik,sans-serif">§</text>`,100,90,1],
+  ['L\'Œil du fisc',c=>`<path d="M136 138l34 40" stroke="#7a1f2b" stroke-width="18" stroke-linecap="round"/><circle cx="94" cy="96" r="60" fill="#cfe6f2" stroke="#7a1f2b" stroke-width="12"/><path d="M60 70a40 40 0 0 1 30-18" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>`,94,96,1.1],
+  ['Le Tampon',c=>`<path d="M86 40h28l-4 62H90z" fill="#5b3a1e"/><circle cx="100" cy="36" r="18" fill="#7a4a24"/><rect x="42" y="98" width="116" height="30" rx="6" fill="#9a2836"/><rect x="34" y="126" width="132" height="48" rx="6" fill="#b8323f"/>`,100,148,1]]
+];
+/* décor de chaque monde, derrière le monstre */
+const BG=[
+ `<path d="M14 60h52l8 16H6zM74 52h52l8 16H66zM134 60h52l8 16h-68z" fill="#e8c27a"/><path d="M14 76v90M66 76v90M74 68v98M126 68v98M134 76v90M186 76v90" stroke="#e8c27a" stroke-width="4"/>`,
+ `<rect x="8" y="30" width="44" height="150" fill="#7fb2ff"/><rect x="148" y="30" width="44" height="150" fill="#7fb2ff"/><path d="M8 70h44M8 110h44M8 150h44M148 70h44M148 110h44M148 150h44" stroke="#2a0f17" stroke-width="4"/>`,
+ `<path d="M6 180V100l40 24V100l40 24V60h22v120z" fill="#ff9f6e"/><circle cx="160" cy="62" r="26" fill="none" stroke="#ff9f6e" stroke-width="6"/><path d="M160 62V46M160 62l10 8" stroke="#ff9f6e" stroke-width="5" stroke-linecap="round"/>`,
+ `<path d="M100 16l90 34H10z" fill="#c59bff"/><path d="M22 56v124M54 56v124M146 56v124M178 56v124" stroke="#c59bff" stroke-width="10"/><rect x="10" y="176" width="180" height="8" fill="#c59bff"/>`,
+ `<path d="M100 14v150M60 40h80M60 40l-20 50h40zM140 40l-20 50h40z" stroke="#f0c04f" stroke-width="4" fill="none"/><path d="M40 90a20 10 0 0 0 40 0M120 90a20 10 0 0 0 40 0" fill="#f0c04f"/><rect x="70" y="164" width="60" height="10" fill="#f0c04f"/>`
+];
+function eSVG(z,boss,elite,v){
+ const c=ZN[z].c,sh='<ellipse cx="100" cy="188" rx="60" ry="9" fill="#000" opacity=".35"/>';
+ const m=MON[z][(v|0)%3],[fx,fy,fs]=[m[2],m[3],m[4]];
+ const crown=boss?`<path d="M70 ${Math.max(0,Math.min(26,fy-64))}l10 16 20-22 20 22 10-16 4 26H66z" fill="#f0c04f" stroke="#7a5a10" stroke-width="2"/>`:'';
  const aura=elite?`<circle cx="100" cy="110" r="92" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="8 10" opacity=".7"/>`:'';
- const fy=z===3?108:z===1?104:90;
- return `<svg viewBox="0 0 200 200" role="img" aria-label="ennemi">${sh}${aura}<g class="bob">${b}${crown}${face(100,fy,1,boss||elite)}</g></svg>`;
+ return `<svg viewBox="0 0 200 200" role="img" aria-label="${m[0].replace(/"/g,'')}"><g opacity=".16">${BG[z]}</g>${sh}${aura}<g class="bob">${m[1](c)}${crown}${face(fx,fy,fs,boss||elite)}</g></svg>`;
 }
 const DI={combat:['#ff5a4f','Affaire','Gagne de l\'or'],elite:['#f0c04f','Affaire coriace','Un atout à la clé'],ev:['#7fb2ff','Imprévu','Bonus… ou malus'],shop:['#41c7a8','Cabinet','Acheter de l\'aide'],rest:['#c59bff','Pause café','Soigner ou s\'entraîner'],boss:['#ff5a4f','Audience finale','Le boss du monde']};
 const dIco=(k)=>{const c=DI[k][0];return `<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M8 42V12a14 14 0 0 1 28 0v30z" fill="${c}"/><path d="M12 42V13a10 10 0 0 1 20 0v29z" fill="#1a080d" opacity=".45"/><circle cx="28" cy="28" r="2.4" fill="${c}"/></svg>`};
@@ -262,7 +284,7 @@ const tOn=()=>M.rsel>=1||G.fl>=2||(G.fl===1&&G.cb&&(G.cb.e.elite||G.cb.e.boss));
 const tLim=()=>Math.max(6,15-G.fl+(has('agenda')?4:0)-(fxOn('ins')?3:0)-(fxOn('prud')?2:0)-(fxOn('panne')?2:0));
 const pDmg=()=>1+(has('code')?1:0)+G.dmgx+(fxOn('veille')?1:0);
 const eDmg=e=>Math.max(1,e.dmg+(fxOn('rep')&&e.elite?1:0)+(M.rsel>=5?1:0)-(has('robe')?1:0));
-const steps=f=>f<4?3:1;
+const steps=f=>8;
 
 function weight(id){const m=M.c[id];if(!m)return 1.3;if(m.l===0)return 4;if(m.s>=4)return .3;if(m.s>=2)return .7;return 1.6}
 function drawQ(z){
@@ -274,7 +296,7 @@ function drawQ(z){
  const w=shuf((o.w||q.w).filter(x=>x!==o.a)).slice(0,nOpt()-1);
  return{id:q.id,n:q.n,t:o.t||q.t,a:o.a||q.a,s:o.s||q.s,x:o.x||q.x,o:shuf([o.a||q.a].concat(w)),gone:[]};
 }
-function learn(id,ok){const m=M.c[id]||(M.c[id]={n:0,k:0,s:0,l:1});m.n++;if(ok){m.k++;m.s++;m.l=1}else{m.s=0;m.l=0;G.miss[id]=(G.miss[id]||0)+1}}
+function learn(id,ok,mm){const m=M.c[id]||(M.c[id]={n:0,k:0,s:0,l:1});m.n++;if(ok){m.k++;m.s++;m.l=1}else{m.s=0;m.l=0;mm=mm||(G&&G.miss);if(mm)mm[id]=(mm[id]||0)+1}}
 
 /* ---------- ÉCRANS ---------- */
 const H=s=>{app.innerHTML=s;app.scrollTop=0;window.scrollTo(0,0)};
@@ -290,6 +312,7 @@ function title(){
  <div class="stage" style="height:190px">${titleArt}</div>
  <div class="col">
  ${G?`<button class="btn main" id="cont">Reprendre l'affaire · ${ZN[G.fl].n}</button>`:''}
+ <button class="btn sf" id="inf">${I&&!I.dead?`Reprendre le Recours sans fin · ${I.sc} bonnes réponses`:'Recours sans fin'}<small class="dim">3 PV, toutes les matières, de plus en plus dur${M.inf&&M.inf.best?` · record : ${M.inf.best}`:''}</small></button>
  <button class="btn" id="how">Comment jouer</button>
  <button class="btn ${G?'':'main'}" id="new">${G?'Nouvelle affaire (abandonner)':'Nouvelle affaire'}</button>
  ${M.rang>0?`<div class="panel"><div class="row" style="justify-content:space-between"><b>Rang ${M.rsel}</b><span class="row"><button class="ico" id="rm" aria-label="Rang moins">−</button><button class="ico" id="rp" aria-label="Rang plus">+</button></span></div><p class="sm dim">${rangTxt(M.rsel)}</p></div>`:''}
@@ -299,14 +322,14 @@ function title(){
  <p class="sm dim">Affaires : ${M.runs} · Gagnées : ${M.wins} · Plus loin : ${ZN[Math.min(4,M.best)].n}</p>
  <p class="sm dim">Contenu : Code civil, Code de commerce, Code du travail, Code de la consommation, CGI et LPF (Légifrance), en vigueur à fin 2025. Vérifie toujours les montants et seuils sur Légifrance.</p>`);
  on('cont',()=>go());on('new',()=>{if(G&&!app.dataset.c){app.dataset.c=1;toast('Touche encore pour abandonner');setTimeout(()=>delete app.dataset.c,2500);return}delete app.dataset.c;if(!M.how)return howto(true);newRun()});
- on('how',()=>howto(false));on('cdx',()=>codex(0));on('sv',saveScr);on('snd',()=>{M.mute=M.mute?0:1;save();title()});
+ on('how',()=>howto(false));on('inf',()=>{if(I&&!I.dead)return iPlay();if(!(M.inf&&M.inf.how))return iHow();iNew()});on('cdx',()=>codex(0));on('sv',saveScr);on('snd',()=>{M.mute=M.mute?0:1;save();title()});
  on('rm',()=>{M.rsel=Math.max(0,M.rsel-1);save();title()});on('rp',()=>{M.rsel=Math.min(M.rang,M.rsel+1);save();title()});
 }
 function howto(start){
  const L=[['Une affaire = une partie','Tu traverses 5 mondes : contrats, sociétés, social, fiscal, puis le Grand Contrôle. Si tes PV tombent à 0, tu recommences du début.'],
  ['Les ennemis sont des situations','Chaque ennemi te pose une question. Touche la bonne règle : tu le frappes. Une erreur : il te frappe, et tu vois l\'explication.'],
  ['Frappe plus fort','3 bonnes réponses de suite : coup double. Réponse rapide quand il y a un chrono : +1 dégât.'],
- ['Les portes','Entre deux combats, tu choisis ta porte : affaire (de l\'or), affaire coriace (un atout), imprévu (bonus ou malus), cabinet (boutique), pause café (soin).'],
+ ['Les portes','Chaque monde compte 8 portes, puis le boss. À chaque fois, tu choisis : affaire (de l\'or), affaire coriace (un atout), imprévu (bonus ou malus), cabinet (boutique), pause café (soin).'],
  ['Les bonus du sac','En combat, en bas de l\'écran. Jurisprudence : enlève 2 mauvaises réponses. Café : rend 4 PV. Délai : change de question sans dégât. Tu les gagnes en combat ou au cabinet.'],
  ['Les atouts','Des avantages permanents pour toute l\'affaire (plus de dégâts, plus de PV…). Ils s\'affichent sous ta barre de PV : touche-les pour revoir leur effet.'],
  ['Les décisions importantes','Au début de chaque monde, tu choisis une stratégie. Elle a un avantage et souvent un prix.'],
@@ -356,12 +379,11 @@ function map(){
 }
 function mkDoors(){
  const n=steps(G.fl);if(G.step>=n)return['boss'];
- if(G.fl===4)return['shop','rest'];
  if(M.runs<=1&&G.fl===0&&G.step===0)return['combat'];
  const bag=['combat','combat','combat','elite','ev','ev','shop','rest'];let o=shuf(bag).filter((v,i,a)=>a.indexOf(v)===i);
  if(G.step===0)o=o.filter(k=>k!=='elite');
  o=o.slice(0,3);if(!o.includes('combat'))o[0]='combat';
- if(G.step===n-1&&!o.some(k=>k==='shop'||k==='rest'))o[2]=pick(['shop','rest']);
+ if((G.step===n-1||G.step===3)&&!o.some(k=>k==='shop'||k==='rest'))o[2]=pick(['shop','rest']);
  if(fxOn('aud')&&!o.includes('elite')&&G.step>0)o[1]='elite';
  return shuf(o);
 }
@@ -370,8 +392,8 @@ function enter(k){
   const boss=k==='boss',elite=k==='elite',f=G.fl;
   let hp=boss?(f===4?16:7+Math.ceil(f*1.5)):(elite?5:3)+f;
   if(M.rsel>=3)hp++;if(elite&&fxOn('res'))hp+=2;if(fxOn('aud'))hp++;
-  const z=f;const name=boss?BOSS[f]:pick(EN[Math.min(3,f)]);
-  G.cb={e:{name,z,hp,max:hp,dmg:[1,2,2,3,3][f],elite,boss},streak:0,q:null,stag:0};
+  const z=f,v=ri(0,2);const name=boss?BOSS[f]:MON[f][v][0];
+  G.cb={e:{name,z,v,hp,max:hp,dmg:[1,2,2,3,3][f],elite,boss},streak:0,q:null,stag:0};
   G.scr='cb';
  }else if(k==='ev'){G.evk=pickEv();G.scr='ev'}
  else if(k==='shop'){G.shop=mkShop();G.scr='shop'}
@@ -385,7 +407,7 @@ function combat(){
  const c=G.cb,e=c.e;if(!c.q)c.q=drawQ(e.z===4?4:e.z),save();
  const q=c.q;
  H(`${topBar(e.boss?'Audience':e.elite?'Affaire coriace':'Affaire')}${hud()}
- <div class="stage" id="stg">${eSVG(e.z,e.boss,e.elite)}</div>
+ <div class="stage" id="stg">${eSVG(e.z,e.boss,e.elite,e.v)}</div>
  <div class="row" style="justify-content:space-between"><b>${e.name}</b><span class="dim sm">frappe : ${eDmg(e)} PV</span></div>
  <div class="bar" style="height:10px"><i style="width:${e.hp/e.max*100}%;background:${ZN[e.z].c}"></i></div>
  <div class="bub">${q.t}</div>
@@ -449,7 +471,7 @@ function reward(){
 function dead(){
  const miss=Object.entries(G.miss).sort((a,b)=>b[1]-a[1]).slice(0,4);
  H(`${topBar('')}<h2>Recours rejeté.</h2><p class="dim">Tu tombes dans ${ZN[G.fl].n}. ${G.kills} affaires gagnées.</p>
- <div class="stage" style="height:150px">${eSVG(Math.min(G.fl,4),G.fl===4,false)}</div>
+ <div class="stage" style="height:150px">${eSVG(Math.min(G.fl,4),G.fl===4,false,G.cb&&G.cb.e?G.cb.e.v:0)}</div>
  ${miss.length?`<p><b>Ce qui t'a fait tomber :</b></p><div class="col">${miss.map(([id])=>{const q=QI[id];return `<div class="rule"><b>${q.n}</b><span class="sm">${q.x}</span><br><span class="src">${q.s}</span></div>`}).join('')}</div><p class="sm dim">Ces règles reviendront plus souvent.</p>`:''}
  <button class="btn main" id="again">Nouvelle affaire</button><button class="btn ghost" id="tt">Menu</button>`);
  bindTop();on('again',()=>{G=null;newRun()});on('tt',()=>{G=null;save();title()});
@@ -460,6 +482,87 @@ function win(){
  <p>Tous les mondes sont tombés devant toi.</p><p class="dim">${M.rang>M.rsel||M.rsel<5?'Nouveau rang débloqué : ajuste-le depuis le menu.':'Rang maximal vaincu. Respect.'}</p>
  <button class="btn main" id="tt">Menu</button>`);
  bindTop();on('tt',()=>{G=null;save();title()});
+}
+
+
+/* ---------- RECOURS SANS FIN ---------- */
+/* Palier = 10 bonnes réponses. Plus on monte, moins le jeu pardonne. */
+const IPAL=[
+ 'Palier 1 · 3 réponses, pas de chrono.',
+ 'Palier 2 · 4 réponses.',
+ 'Palier 3 · chrono de 16 s.',
+ 'Palier 4 · chrono de 14 s. Fini les PV rendus.',
+ 'Palier 5 · chrono de 12 s. Tes erreurs reviennent te hanter.',
+ 'Palier 6 · une erreur coûte 2 PV.',
+ 'Palier 7 · chrono de 10 s.',
+ 'Palier 8 · chrono de 8 s.',
+ 'Palier 9 et plus · chrono de 7 s, puis 6 s.'];
+const iP=()=>Math.floor(I.sc/10);
+const iOpt=()=>iP()===0?3:4;
+const iTim=()=>{const p=iP();return p<2?0:[0,0,16,14,12,12,10,8,7][Math.min(8,p)]-(p>=9?1:0)};
+const iDmg=()=>iP()>=5?2:1;
+const heart=f=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="${f?'#ff5a4f':'none'}" stroke="#ff5a4f" stroke-width="2"/></svg>`;
+function iHow(){
+ H(`<div class="top"><button class="ico" id="bk" aria-label="Retour">←</button><b>Recours sans fin</b><span style="width:44px"></span></div>
+ <div class="stage" style="height:170px">${eSVG(4,true,false,1)}</div>
+ <div class="col">${[['3 PV, pas un de plus','Pas d\'or, pas de sac, pas d\'atout. Juste toi et les règles.'],['Toutes les matières mélangées','Contrats, sociétés, social, fiscal : la question suivante peut venir de partout.'],['Le jeu durcit','Tous les 10 bonnes réponses, un palier : 4 réponses, puis un chrono, de plus en plus court, puis des erreurs à 2 PV.'],['Ton score','Le nombre de bonnes réponses avant de tomber. Bats ton record.']].map((l,i)=>`<div class="how"><span class="n">${i+1}</span><span><b>${l[0]}</b><span class="sm">${l[1]}</span></span></div>`).join('')}</div>
+ <button class="btn main" id="go">C'est parti</button>`);
+ on('bk',title);on('go',()=>{M.inf=Object.assign({best:0,runs:0},M.inf,{how:1});iNew()});
+}
+function iNew(){M.inf=Object.assign({best:0,runs:0,how:1},M.inf);M.inf.runs++;I={sc:0,hp:3,n:0,recent:[],miss:{},q:null,dead:0};save();iPlay()}
+function iDraw(){
+ const p=iP();let pool=Q.filter(q=>!I.recent.includes(q.id));
+ if(p>=4&&R0()<.35){const back=pool.filter(q=>I.miss[q.id]||(M.c[q.id]&&M.c[q.id].l===0));if(back.length)pool=back}
+ let tot=0;const ws=pool.map(q=>{const w=weight(q.id);tot+=w;return w});let r=R0()*tot,i=0;while(r>ws[i]&&i<pool.length-1){r-=ws[i];i++}
+ const q=pool[i],o=q.g?q.g():q;I.recent=[q.id].concat(I.recent).slice(0,14);
+ const a=o.a||q.a,w=shuf((o.w||q.w).filter(x=>x!==a)).slice(0,iOpt()-1);
+ const ctl=I.sc%10===9;
+ return{id:q.id,n:q.n,z:q.z,mz:ctl?4:q.z,v:ri(0,2),ctl,t:o.t||q.t,a,s:o.s||q.s,x:o.x||q.x,o:shuf([a].concat(w))};
+}
+function iPlay(){
+ stopT();if(!I)return title();if(I.dead)return iEnd();
+ if(!I.q){I.q=iDraw();save()}
+ const q=I.q,t=iTim(),m=MON[q.mz][q.v%3];
+ H(`<div class="top"><button class="ico" id="home" aria-label="Menu">≡</button><b>Recours sans fin</b><button class="ico" id="snd" aria-label="Son">${M.mute?'×':'♪'}</button></div>
+ <div class="hud"><span class="hearts">${[0,1,2].map(i=>heart(i<I.hp)).join('')}</span><span style="flex:1"></span><span class="au">${I.sc} bonne${I.sc>1?'s':''} réponse${I.sc>1?'s':''}</span></div>
+ <div class="row sm dim" style="justify-content:space-between"><span>Palier ${iP()+1} · ${ZN[q.z].d}</span><span>Record : ${M.inf.best}</span></div>
+ <div class="stage" id="stg">${eSVG(q.mz,false,q.ctl,q.v)}</div>
+ <div class="row" style="justify-content:space-between"><b>${q.ctl?'Contrôleur · ':''}${m[0]}</b><span class="dim sm">frappe : ${iDmg()} PV</span></div>
+ <div class="bub">${q.t}</div>
+ ${t?'<div class="tim"><i id="ti"></i></div>':''}
+ <div class="col" id="ops">${q.o.map((o,i)=>`<button class="btn opt" id="o${i}">${SW}<span>${o}</span></button>`).join('')}</div>`);
+ on('home',()=>{stopT();title()});on('snd',()=>{M.mute=M.mute?0:1;save();iPlay()});
+ lock=false;q.o.forEach((o,i)=>on('o'+i,()=>iAnswer(o)));
+ if(t){tLen=t*1000;tEnd=Date.now()+tLen;const ti=document.getElementById('ti');timer=setInterval(()=>{const l=tEnd-Date.now();if(ti)ti.style.width=Math.max(0,l/tLen*100)+'%';if(l<=0){stopT();iAnswer(null)}},100)}
+}
+function iAnswer(o){
+ if(lock||!I||!I.q)return;lock=true;stopT();
+ const q=I.q,ok=o===q.a,p0=iP();learn(q.id,ok,I.miss);I.n++;
+ document.querySelectorAll('.opt').forEach(b=>{const t=b.textContent;if(t===q.a)b.classList.add('ok');else if(t===o)b.classList.add('ko')});
+ const stg=document.getElementById('stg');I.q=null;
+ if(ok){
+  I.sc++;let msg='';const p1=iP();
+  if(p1>p0){if(p1<=3&&I.hp<3){I.hp++;msg=' · +1 PV'}toast(IPAL[Math.min(8,p1)])}
+  if(I.sc>M.inf.best){M.inf.best=I.sc;if(!I.rec){I.rec=1;if(I.sc>1)toast('Nouveau record !')}}
+  save();snd(p1>p0?'win':'hit');
+  if(stg){stg.classList.add('hit');stg.insertAdjacentHTML('beforeend',`<div class="dmg g">+1${msg}</div>`)}
+  document.getElementById('ops').insertAdjacentHTML('afterend',`<p class="src">${q.s}</p>`);
+  setTimeout(()=>{if(I&&!I.dead&&document.getElementById('stg'))iPlay()},1000);
+ }else{
+  const d=iDmg();I.hp=Math.max(0,I.hp-d);if(I.hp<=0)I.dead=1;save();snd('ko');app.classList.add('shake');setTimeout(()=>app.classList.remove('shake'),400);
+  document.getElementById('ops').insertAdjacentHTML('afterend',`<div class="panel ko"><b>${o===null?'Trop lent !':'Raté.'} −${d} PV</b><p>La bonne réponse : « ${q.a} ».</p><p>${q.x}</p><p class="src">${q.s}</p><button class="btn main" id="gotit">${I.dead?'Voir mon score':'Compris'}</button></div>`);
+  document.querySelector('.panel.ko').scrollIntoView({behavior:'smooth',block:'center'});
+  on('gotit',()=>I.dead?iEnd():iPlay());
+ }
+}
+function iEnd(){
+ stopT();const r=I,best=M.inf.best,rec=r.rec&&r.sc>0;
+ const miss=Object.entries(r.miss).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ H(`${topBar('')}<h2>${rec?'Nouveau record !':'Recours rejeté.'}</h2>
+ <div class="row" style="align-items:flex-end;gap:12px"><span class="big">${r.sc}</span><span class="dim">bonne${r.sc>1?'s':''} réponse${r.sc>1?'s':''} sur ${r.n} questions<br>Record : ${best} · palier ${Math.floor(r.sc/10)+1} atteint</span></div>
+ ${miss.length?`<p><b>Ce qui t'a fait tomber :</b></p><div class="col">${miss.map(([id])=>{const q=QI[id];return q?`<div class="rule"><b>${q.n}</b><span class="sm">${q.x}</span><br><span class="src">${q.s}</span></div>`:''}).join('')}</div><p class="sm dim">Ces règles reviendront plus souvent, ici et dans les affaires.</p>`:''}
+ <button class="btn main" id="again">Rejouer</button><button class="btn ghost" id="tt">Menu</button>`);
+ on('home',()=>{I=null;save();title()});on('snd',()=>{M.mute=M.mute?0:1;save();iEnd()});on('again',iNew);on('tt',()=>{I=null;save();title()});
 }
 
 /* ---------- IMPRÉVUS ---------- */
@@ -549,7 +652,7 @@ function saveScr(){
 app.addEventListener('click',e=>{const c=e.target.closest('[data-at]');if(c&&AT[c.dataset.at])toast(AT[c.dataset.at][0]+' : '+AT[c.dataset.at][1])});
 window.addEventListener('pagehide',()=>{if(cloud&&ct){clearTimeout(ct);ct=0;const p=pack();cloud.set({s:JSON.stringify(p),t:p.t}).catch(()=>{})}});
 (async()=>{try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;const ref=db.collection('data/users/'+id).doc('save');const r=await ref.get();const v=r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined?r.data:r);let rt=0;if(v&&v.s){const p=JSON.parse(v.s);rt=p.t||0;if(rt>lastT&&unpack(p)){try{localStorage.setItem(KEY,v.s)}catch(e){}stopT();title()}}cloud=ref;syncTxt='Sauvegarde synchronisée avec ton compte Claude : reprends sur PC ou téléphone.';if(lastT>rt)save()}catch(e){}})();
-window.__DR={get G(){return G},get M(){return M},Q,answer:o=>answer(o),go};
+window.__DR={get G(){return G},get M(){return M},get I(){return I},Q,MON,answer:o=>answer(o),iAnswer:o=>iAnswer(o),go,iNew,iPlay};
 title();
 }
 </script>
