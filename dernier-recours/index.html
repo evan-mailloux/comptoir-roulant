@@ -67,7 +67,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulat
 .panel{background:var(--bg2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .panel.ko{border:2px solid var(--ko)}
 .its{display:flex;gap:8px}
-.it{flex:1;min-height:56px;border-radius:12px;background:var(--bg2);font-size:13.5px;font-weight:700;padding:6px;line-height:1.2}.it small{display:block;font-weight:500;font-size:13px;color:var(--dim);margin-top:2px}.btn.sf{border:2px solid var(--au)}.btn.sf small{display:block;font-weight:500;font-size:13.5px}.hearts{display:flex;gap:4px}.hearts svg{width:24px;height:24px}.big{font-size:44px;font-weight:900;color:var(--au);line-height:1}.how{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:14px;padding:12px}.how b{display:block}.how .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ok);color:#0f2a24;display:grid;place-items:center;font-weight:900}button.chip{border:0;cursor:pointer;color:inherit}
+.it{flex:1;min-height:56px;border-radius:12px;background:var(--bg2);font-size:13.5px;font-weight:700;padding:6px;line-height:1.2}.it small{display:block;font-weight:500;font-size:13px;color:var(--dim);margin-top:2px}.seg{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#1a080d;margin-top:8px}.seg i{display:block;height:100%}.pg small{display:block;font-weight:500;font-size:13.5px;color:var(--dim);margin-top:4px}.lg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;font-size:14px}.lg div{display:flex;gap:8px;align-items:flex-start}.lg i{width:12px;height:12px;border-radius:3px;flex:none;margin-top:4px}.lg small{display:block;color:var(--dim);font-size:13px}.days{display:flex;gap:6px;align-items:flex-end;height:110px;margin-top:6px}.days div{flex:1;max-width:44px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.days i{display:block;width:100%;border-radius:4px 4px 0 0}.days small{font-size:12px;color:var(--dim)}.duo{display:flex;gap:10px}.duo>.panel{flex:1}.reg2>div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--bg3);font-size:14px}.reg2>div span:last-child{color:var(--dim);white-space:nowrap}.btn.sf{border:2px solid var(--au)}.btn.sf small{display:block;font-weight:500;font-size:13.5px}.hearts{display:flex;gap:4px}.hearts svg{width:24px;height:24px}.big{font-size:44px;font-weight:900;color:var(--au);line-height:1}.how{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:14px;padding:12px}.how b{display:block}.how .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ok);color:#0f2a24;display:grid;place-items:center;font-weight:900}button.chip{border:0;cursor:pointer;color:inherit}
 .it:disabled{opacity:.35}
 .door{display:flex;gap:12px;align-items:center;min-height:70px}
 .door svg{flex:none;width:44px;height:44px}
@@ -296,8 +296,9 @@ function drawQ(z){
  const w=shuf((o.w||q.w).filter(x=>x!==o.a)).slice(0,nOpt()-1);
  return{id:q.id,n:q.n,t:o.t||q.t,a:o.a||q.a,s:o.s||q.s,x:o.x||q.x,o:shuf([o.a||q.a].concat(w)),gone:[]};
 }
-function learn(id,ok,mm){const m=M.c[id]||(M.c[id]={n:0,k:0,s:0,l:1});m.n++;if(ok){m.k++;m.s++;m.l=1}else{m.s=0;m.l=0;mm=mm||(G&&G.miss);if(mm)mm[id]=(mm[id]||0)+1}}
+function learn(id,ok,mm){const m=M.c[id]||(M.c[id]={n:0,k:0,s:0,l:1});m.n++;if(ok){M.cs=(M.cs||0)+1;M.bs=Math.max(M.bs||0,M.cs)}else M.cs=0;{const P=mm?I:G;if(P){P.qn=(P.qn||0)+1;if(ok)P.qok=(P.qok||0)+1}}if(ok){m.k++;m.s++;m.l=1}else{m.s=0;m.l=0;mm=mm||(G&&G.miss);if(mm)mm[id]=(mm[id]||0)+1}}
 
+const hist=(k,P)=>{if(!P||P.h||!P.qn)return;P.h=1;M.hist=(M.hist||[]).concat([{k,ok:P.qok||0,n:P.qn}]).slice(-20)};
 /* ---------- ÉCRANS ---------- */
 const H=s=>{app.innerHTML=s;app.scrollTop=0;window.scrollTo(0,0)};
 const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
@@ -312,17 +313,18 @@ function title(){
  <div class="stage" style="height:190px">${titleArt}</div>
  <div class="col">
  ${G?`<button class="btn main" id="cont">Reprendre l'affaire · ${ZN[G.fl].n}</button>`:''}
- <button class="btn sf" id="inf">${I&&!I.dead?`Reprendre le Recours sans fin · ${I.sc} bonnes réponses`:'Recours sans fin'}<small class="dim">3 PV, toutes les matières, de plus en plus dur${M.inf&&M.inf.best?` · record : ${M.inf.best}`:''}</small></button>
+ <button class="btn sf" id="inf">${I&&!I.dead?(I.rev?`Reprendre la révision · ${I.n} / ${I.N}`:`Reprendre le Recours sans fin · ${I.sc} bonnes réponses`):'Recours sans fin'}<small class="dim">3 PV, toutes les matières, de plus en plus dur${M.inf&&M.inf.best?` · record : ${M.inf.best}`:''}</small></button>
  <button class="btn" id="how">Comment jouer</button>
  <button class="btn ${G?'':'main'}" id="new">${G?'Nouvelle affaire (abandonner)':'Nouvelle affaire'}</button>
  ${M.rang>0?`<div class="panel"><div class="row" style="justify-content:space-between"><b>Rang ${M.rsel}</b><span class="row"><button class="ico" id="rm" aria-label="Rang moins">−</button><button class="ico" id="rp" aria-label="Rang plus">+</button></span></div><p class="sm dim">${rangTxt(M.rsel)}</p></div>`:''}
+ <button class="btn pg" id="pg"><b>${(()=>{const c=cnt(Q);return `${c.m+c.c} / ${Q.length} règles réussies · ${c.m} maîtrisées</b>${segBar(c,Q.length)}`})()}<small>Voir ma progression</small></button>
  <button class="btn" id="cdx">Codex des règles <small class="dim">· ${mast} maîtrisées / ${Q.length}</small></button>
  <button class="btn ghost" id="sv">Sauvegarde</button>
  </div>
  <p class="sm dim">Affaires : ${M.runs} · Gagnées : ${M.wins} · Plus loin : ${ZN[Math.min(4,M.best)].n}</p>
  <p class="sm dim">Contenu : Code civil, Code de commerce, Code du travail, Code de la consommation, CGI et LPF (Légifrance), en vigueur à fin 2025. Vérifie toujours les montants et seuils sur Légifrance.</p>`);
  on('cont',()=>go());on('new',()=>{if(G&&!app.dataset.c){app.dataset.c=1;toast('Touche encore pour abandonner');setTimeout(()=>delete app.dataset.c,2500);return}delete app.dataset.c;if(!M.how)return howto(true);newRun()});
- on('how',()=>howto(false));on('inf',()=>{if(I&&!I.dead)return iPlay();if(!(M.inf&&M.inf.how))return iHow();iNew()});on('cdx',()=>codex(0));on('sv',saveScr);on('snd',()=>{M.mute=M.mute?0:1;save();title()});
+ on('how',()=>howto(false));on('inf',()=>{if(I&&!I.dead)return iPlay();if(I&&I.dead)I=null;if(!(M.inf&&M.inf.how))return iHow();iNew()});on('cdx',()=>codex(0));on('pg',prog);on('sv',saveScr);on('snd',()=>{M.mute=M.mute?0:1;save();title()});
  on('rm',()=>{M.rsel=Math.max(0,M.rsel-1);save();title()});on('rp',()=>{M.rsel=Math.min(M.rang,M.rsel+1);save();title()});
 }
 function howto(start){
@@ -454,7 +456,7 @@ function victory(){
  let g=gold(e.boss?35:e.elite?24+G.fl*4:9+G.fl*4+ri(0,6));G.or+=g;snd('coin');
  const loot=[];if(!e.boss&&R0()<.3){const k=pick(['jur','cafe','delai']);G.it[k]++;loot.push({jur:'Jurisprudence',cafe:'Café',delai:'Délai de grâce'}[k])}
  G.rw={g,loot,at:(e.elite||e.boss)?newAt(e.boss&&G.fl===4?0:2):[],boss:e.boss};
- if(e.boss&&G.fl===4){G.cb=null;G.scr='win';M.wins++;M.best=5;if(M.rsel===M.rang&&M.rang<5)M.rang++;save();return go()}
+ if(e.boss&&G.fl===4){hist('a',G);G.cb=null;G.scr='win';M.wins++;M.best=5;if(M.rsel===M.rang&&M.rang<5)M.rang++;save();return go()}
  if(e.boss)G.hp=Math.min(maxHP(),G.hp+3);
  G.cb=null;G.scr='rew';save();go();
 }
@@ -476,7 +478,7 @@ function dead(){
  <button class="btn main" id="again">Nouvelle affaire</button><button class="btn ghost" id="tt">Menu</button>`);
  bindTop();on('again',()=>{G=null;newRun()});on('tt',()=>{G=null;save();title()});
 }
-function die(){G.scr='dead';G.hp=0;save();snd('ko');go()}
+function die(){hist('a',G);G.scr='dead';G.hp=0;save();snd('ko');go()}
 function win(){
  H(`${topBar('')}<h2>Affaire classée. Tu gagnes.</h2><div class="stage" style="height:180px">${titleArt}</div>
  <p>Tous les mondes sont tombés devant toi.</p><p class="dim">${M.rang>M.rsel||M.rsel<5?'Nouveau rang débloqué : ajuste-le depuis le menu.':'Rang maximal vaincu. Respect.'}</p>
@@ -484,6 +486,28 @@ function win(){
  bindTop();on('tt',()=>{G=null;save();title()});
 }
 
+
+
+/* ---------- PROGRESSION ---------- */
+const pst=id=>{const m=M.c[id];if(!m||!m.n)return 'n';if(m.s>=3)return 'm';if(m.l===0)return 'r';return 'c'};
+const SEG=[['m','Maîtrisées','#41c7a8','3 bonnes réponses de suite'],['c','En cours','#f0c04f','1 ou 2 bonnes de suite'],['r','À revoir','#ff5a4f','dernière réponse fausse'],['n','Jamais vues','#6b3242','pas encore tombées']];
+function cnt(l){const c={m:0,c:0,r:0,n:0};l.forEach(q=>c[pst(q.id)]++);return c}
+const segBar=(c,t)=>`<div class="seg">${SEG.map(([k,,col])=>c[k]?`<i style="width:${c[k]/t*100}%;background:${col}"></i>`:'').join('')}</div>`;
+function prog(){
+ stopT();const c=cnt(Q),V=Object.values(M.c),tok=V.reduce((a,x)=>a+x.k,0),tn=V.reduce((a,x)=>a+x.n,0),rate=tn?Math.round(tok/tn*100):0,h=(M.hist||[]).slice(-10);
+ const pri=Q.filter(q=>M.c[q.id]&&M.c[q.id].n>M.c[q.id].k).sort((a,b)=>{const x=M.c[a.id],y=M.c[b.id],f=m=>(m.n-m.k)-m.k*.5+(m.l===0?2:0);return f(y)-f(x)}).slice(0,6);
+ const KN={a:'affaire',i:'sans fin',r:'révision'};
+ H(`<div class="top"><button class="ico" id="bk" aria-label="Retour">←</button><b>Progression</b><span style="width:44px"></span></div>
+ <div class="panel"><b>${c.m+c.c} règles réussies <span class="dim sm">sur ${Q.length}</span></b>${segBar(c,Q.length)}
+ <div class="lg">${SEG.map(([k,l,col,d])=>`<div><i style="background:${col}"></i><span><b>${c[k]}</b> ${l}<small>${d}</small></span></div>`).join('')}</div></div>
+ <div class="duo"><div class="panel"><span class="big">${rate} %</span><span class="sm dim">de bonnes réponses sur ${tn} question${tn>1?'s':''}</span></div><div class="panel"><span class="big">${M.cs||0}</span><span class="sm dim">justes de suite · record ${M.bs||0}</span></div></div>
+ <div class="panel"><b>Tes dernières parties</b>${h.length?`<div class="days">${h.map(d=>{const r=d.ok/d.n;return `<div title="${KN[d.k]||''} : ${d.ok}/${d.n}"><i style="height:${Math.max(4,r*100)}%;background:${r>=.8?'#41c7a8':r>=.5?'#f0c04f':'#ff5a4f'}"></i><small>${d.ok}/${d.n}</small></div>`}).join('')}</div><p class="sm dim">Bonnes réponses / questions, à chaque partie (affaire, sans fin ou révision).</p>`:'<p class="sm dim">Termine une partie pour voir ta courbe.</p>'}</div>
+ <div class="panel"><b>Par domaine</b>${[0,1,2,3].map(z=>{const l=Q.filter(q=>q.z===z),cc=cnt(l);return `<p class="sm dim" style="margin-top:6px">${ZN[z].d} · ${cc.m+cc.c} / ${l.length} réussies, ${cc.m} maîtrisées</p>${segBar(cc,l.length)}`}).join('')}</div>
+ <div class="panel"><b>À revoir en priorité</b>${pri.length?`<div class="reg2">${pri.map(q=>{const m=M.c[q.id],ko=m.n-m.k;return `<div><span>${q.n}</span><span>${m.k} juste${m.k>1?'s':''} · ${ko} faute${ko>1?'s':''}</span></div>`}).join('')}</div><button class="btn main" id="rv">Réviser ces ${pri.length} règles</button><p class="sm dim">Petite partie à 3 PV sur ces règles seulement, sans chrono.</p>`:'<p class="sm dim">Rien pour l\'instant.</p>'}</div>
+ <p class="sm dim">Une règle est maîtrisée après 3 bonnes réponses de suite. Une faute la renvoie à « À revoir ».</p>
+ <button class="btn ghost" id="bk2">Retour</button>`);
+ on('bk',title);on('bk2',title);on('rv',()=>iRev(pri.map(q=>q.id)));
+}
 
 /* ---------- RECOURS SANS FIN ---------- */
 /* Palier = 10 bonnes réponses. Plus on monte, moins le jeu pardonne. */
@@ -497,7 +521,7 @@ const IPAL=[
  'Palier 7 · chrono de 10 s.',
  'Palier 8 · chrono de 8 s.',
  'Palier 9 et plus · chrono de 7 s, puis 6 s.'];
-const iP=()=>Math.floor(I.sc/10);
+const iP=()=>I.rev?1:Math.floor(I.sc/10);
 const iOpt=()=>iP()===0?3:4;
 const iTim=()=>{const p=iP();return p<2?0:[0,0,16,14,12,12,10,8,7][Math.min(8,p)]-(p>=9?1:0)};
 const iDmg=()=>iP()>=5?2:1;
@@ -509,12 +533,13 @@ function iHow(){
  <button class="btn main" id="go">C'est parti</button>`);
  on('bk',title);on('go',()=>{M.inf=Object.assign({best:0,runs:0},M.inf,{how:1});iNew()});
 }
+function iRev(ids){I={sc:0,hp:3,n:0,recent:[],miss:{},q:null,dead:0,rev:1,pool:ids,N:Math.min(10,Math.max(4,ids.length*2))};save();iPlay()}
 function iNew(){M.inf=Object.assign({best:0,runs:0,how:1},M.inf);M.inf.runs++;I={sc:0,hp:3,n:0,recent:[],miss:{},q:null,dead:0};save();iPlay()}
 function iDraw(){
- const p=iP();let pool=Q.filter(q=>!I.recent.includes(q.id));
+ const p=iP();let pool=(I.pool?Q.filter(q=>I.pool.includes(q.id)):Q).filter(q=>!I.recent.includes(q.id));if(!pool.length)pool=I.pool?Q.filter(q=>I.pool.includes(q.id)):Q;
  if(p>=4&&R0()<.35){const back=pool.filter(q=>I.miss[q.id]||(M.c[q.id]&&M.c[q.id].l===0));if(back.length)pool=back}
  let tot=0;const ws=pool.map(q=>{const w=weight(q.id);tot+=w;return w});let r=R0()*tot,i=0;while(r>ws[i]&&i<pool.length-1){r-=ws[i];i++}
- const q=pool[i],o=q.g?q.g():q;I.recent=[q.id].concat(I.recent).slice(0,14);
+ const q=pool[i],o=q.g?q.g():q;I.recent=[q.id].concat(I.recent).slice(0,I.pool?Math.max(0,Math.min(14,I.pool.length-1)):14);
  const a=o.a||q.a,w=shuf((o.w||q.w).filter(x=>x!==a)).slice(0,iOpt()-1);
  const ctl=I.sc%10===9;
  return{id:q.id,n:q.n,z:q.z,mz:ctl?4:q.z,v:ri(0,2),ctl,t:o.t||q.t,a,s:o.s||q.s,x:o.x||q.x,o:shuf([a].concat(w))};
@@ -523,9 +548,9 @@ function iPlay(){
  stopT();if(!I)return title();if(I.dead)return iEnd();
  if(!I.q){I.q=iDraw();save()}
  const q=I.q,t=iTim(),m=MON[q.mz][q.v%3];
- H(`<div class="top"><button class="ico" id="home" aria-label="Menu">≡</button><b>Recours sans fin</b><button class="ico" id="snd" aria-label="Son">${M.mute?'×':'♪'}</button></div>
+ H(`<div class="top"><button class="ico" id="home" aria-label="Menu">≡</button><b>${I.rev?'Révision':'Recours sans fin'}</b><button class="ico" id="snd" aria-label="Son">${M.mute?'×':'♪'}</button></div>
  <div class="hud"><span class="hearts">${[0,1,2].map(i=>heart(i<I.hp)).join('')}</span><span style="flex:1"></span><span class="au">${I.sc} bonne${I.sc>1?'s':''} réponse${I.sc>1?'s':''}</span></div>
- <div class="row sm dim" style="justify-content:space-between"><span>Palier ${iP()+1} · ${ZN[q.z].d}</span><span>Record : ${M.inf.best}</span></div>
+ <div class="row sm dim" style="justify-content:space-between"><span>${I.rev?`Question ${I.n+1} / ${I.N}`:`Palier ${iP()+1}`} · ${ZN[q.z].d}</span><span>${I.rev?'':`Record : ${M.inf.best}`}</span></div>
  <div class="stage" id="stg">${eSVG(q.mz,false,q.ctl,q.v)}</div>
  <div class="row" style="justify-content:space-between"><b>${q.ctl?'Contrôleur · ':''}${m[0]}</b><span class="dim sm">frappe : ${iDmg()} PV</span></div>
  <div class="bub">${q.t}</div>
@@ -542,27 +567,28 @@ function iAnswer(o){
  const stg=document.getElementById('stg');I.q=null;
  if(ok){
   I.sc++;let msg='';const p1=iP();
-  if(p1>p0){if(p1<=3&&I.hp<3){I.hp++;msg=' · +1 PV'}toast(IPAL[Math.min(8,p1)])}
-  if(I.sc>M.inf.best){M.inf.best=I.sc;if(!I.rec){I.rec=1;if(I.sc>1)toast('Nouveau record !')}}
-  save();snd(p1>p0?'win':'hit');
+  if(p1>p0&&!I.rev){if(p1<=3&&I.hp<3){I.hp++;msg=' · +1 PV'}toast(IPAL[Math.min(8,p1)])}
+  if(!I.rev&&I.sc>M.inf.best){M.inf.best=I.sc;if(!I.rec){I.rec=1;if(I.sc>1)toast('Nouveau record !')}}
+  if(I.rev&&I.n>=I.N)I.dead=1;
+  save();snd(p1>p0&&!I.rev?'win':'hit');
   if(stg){stg.classList.add('hit');stg.insertAdjacentHTML('beforeend',`<div class="dmg g">+1${msg}</div>`)}
   document.getElementById('ops').insertAdjacentHTML('afterend',`<p class="src">${q.s}</p>`);
-  setTimeout(()=>{if(I&&!I.dead&&document.getElementById('stg'))iPlay()},1000);
+  setTimeout(()=>{if(I&&document.getElementById('stg'))I.dead?iEnd():iPlay()},1000);
  }else{
-  const d=iDmg();I.hp=Math.max(0,I.hp-d);if(I.hp<=0)I.dead=1;save();snd('ko');app.classList.add('shake');setTimeout(()=>app.classList.remove('shake'),400);
-  document.getElementById('ops').insertAdjacentHTML('afterend',`<div class="panel ko"><b>${o===null?'Trop lent !':'Raté.'} −${d} PV</b><p>La bonne réponse : « ${q.a} ».</p><p>${q.x}</p><p class="src">${q.s}</p><button class="btn main" id="gotit">${I.dead?'Voir mon score':'Compris'}</button></div>`);
+  const d=iDmg();I.hp=Math.max(0,I.hp-d);if(I.hp<=0||(I.rev&&I.n>=I.N))I.dead=1;save();snd('ko');app.classList.add('shake');setTimeout(()=>app.classList.remove('shake'),400);
+  document.getElementById('ops').insertAdjacentHTML('afterend',`<div class="panel ko"><b>${o===null?'Trop lent !':'Raté.'} −${d} PV</b><p>La bonne réponse : « ${q.a} ».</p><p>${q.x}</p><p class="src">${q.s}</p><button class="btn main" id="gotit">${I.dead?(I.rev?'Fin de la révision':'Voir mon score'):'Compris'}</button></div>`);
   document.querySelector('.panel.ko').scrollIntoView({behavior:'smooth',block:'center'});
   on('gotit',()=>I.dead?iEnd():iPlay());
  }
 }
 function iEnd(){
- stopT();const r=I,best=M.inf.best,rec=r.rec&&r.sc>0;
+ stopT();hist(I.rev?'r':'i',I);save();const r=I,best=M.inf.best,rec=r.rec&&r.sc>0;
  const miss=Object.entries(r.miss).sort((a,b)=>b[1]-a[1]).slice(0,4);
- H(`${topBar('')}<h2>${rec?'Nouveau record !':'Recours rejeté.'}</h2>
- <div class="row" style="align-items:flex-end;gap:12px"><span class="big">${r.sc}</span><span class="dim">bonne${r.sc>1?'s':''} réponse${r.sc>1?'s':''} sur ${r.n} questions<br>Record : ${best} · palier ${Math.floor(r.sc/10)+1} atteint</span></div>
+ H(`${topBar('')}<h2>${r.rev?(r.hp>0?'Révision terminée':'Révision interrompue'):rec?'Nouveau record !':'Recours rejeté.'}</h2>
+ <div class="row" style="align-items:flex-end;gap:12px"><span class="big">${r.sc}</span><span class="dim">bonne${r.sc>1?'s':''} réponse${r.sc>1?'s':''} sur ${r.n} questions<br>${r.rev?'Ces règles remontent dans ta progression quand tu les réussis 3 fois de suite.':`Record : ${best} · palier ${Math.floor(r.sc/10)+1} atteint`}</span></div>
  ${miss.length?`<p><b>Ce qui t'a fait tomber :</b></p><div class="col">${miss.map(([id])=>{const q=QI[id];return q?`<div class="rule"><b>${q.n}</b><span class="sm">${q.x}</span><br><span class="src">${q.s}</span></div>`:''}).join('')}</div><p class="sm dim">Ces règles reviendront plus souvent, ici et dans les affaires.</p>`:''}
  <button class="btn main" id="again">Rejouer</button><button class="btn ghost" id="tt">Menu</button>`);
- on('home',()=>{I=null;save();title()});on('snd',()=>{M.mute=M.mute?0:1;save();iEnd()});on('again',iNew);on('tt',()=>{I=null;save();title()});
+ on('home',()=>{I=null;save();title()});on('snd',()=>{M.mute=M.mute?0:1;save();iEnd()});on('again',()=>r.rev?iRev(r.pool):iNew());on('tt',()=>{I=null;save();title()});
 }
 
 /* ---------- IMPRÉVUS ---------- */
