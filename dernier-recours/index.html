@@ -145,6 +145,13 @@ textarea{width:100%;min-height:90px;border-radius:12px;background:#1a080d;color:
 .ach div{background:var(--bg2);border-radius:12px;padding:8px 10px;font-size:13.5px}.ach div.on{border:2px solid var(--au)}.ach div:not(.on){opacity:.55}
 .ach b{display:block;font-size:14px}
 .office{height:150px}.office svg{width:100%;height:100%}
+.gl{color:var(--au);cursor:help}
+.bub .gl{color:#9a6a00}
+#tip{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(92vw,480px);background:#1a080d;color:var(--ink);border:2px solid var(--au);border-radius:14px;padding:12px 14px;z-index:10;display:none;font-size:15px}
+#tip.on{display:block;animation:din .2s}
+#tip b{color:var(--au)}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--au);color:#2a0f17;font-size:12px;font-weight:900;margin-left:6px;vertical-align:2px}
+.enr>svg{filter:drop-shadow(0 0 10px #ff3b2f) saturate(1.4)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -262,6 +269,7 @@ const AT={
  robe:['Robe doublée','−1 dégât reçu (minimum 1).'],
  fiche:['Fiche réflexe','+1 PV à chaque ennemi vaincu.'],
 };
+const TR={pres:['Pressé','Chrono −3 s.'],blin:['Blindé','+2 PV, +8 or.'],ret:['Retors','Toujours 4 réponses.'],teig:['Teigneux','+1 dégât, +10 or.']};
 const ST={
  spec:['Spécialiste','+1 dégât pour toute l\'affaire. −2 PV max.'],
  reseau:['Réseau','+40 or. Les élites de ce monde ont +2 PV.'],
@@ -272,6 +280,45 @@ const ST={
 };
 const BOSS=['Le Contrat léonin','L\'Assemblée houleuse','Le Dossier prud\'homal','Le Vérificateur','Le Grand Contrôle'];
 
+/* ---------- GLOSSAIRE (mots en jaune) ---------- */
+const GL=[
+['SNC|société en nom collectif','SNC','Société en nom collectif : petite société de personnes, souvent entre proches.'],
+['SARL','SARL','Société à responsabilité limitée : la forme classique des PME, dirigée par un ou plusieurs gérants.'],
+['SAS','SAS','Société par actions simplifiée : forme très souple, les statuts fixent presque toutes les règles.'],
+['\\bSA\\b','SA','Société anonyme : forme prévue pour les grandes entreprises, avec des actionnaires.'],
+['RCS','RCS','Registre du commerce et des sociétés : le fichier officiel tenu par le greffe.'],
+['statuts','Statuts','Le texte signé par les associés qui crée la société et fixe ses règles.'],
+['apports?','Apport','Ce qu\'un associé met dans la société (argent ou bien) en échange de parts.'],
+['capitaux propres','Capitaux propres','Ce que la société possède vraiment après avoir retiré toutes ses dettes.'],
+['créanciers?','Créancier','Celui à qui on doit de l\'argent.'],
+['gérant','Gérant','Le dirigeant d\'une SARL ou d\'une SNC.'],
+['actionnaires?','Actionnaire','Associé d\'une SA ou d\'une SAS : il détient des actions.'],
+['exercice','Exercice','La période comptable, en général un an, au bout de laquelle on fait les comptes.'],
+['CDD','CDD','Contrat à durée déterminée : il prévoit dès le départ sa fin.'],
+['CDI','CDI','Contrat à durée indéterminée : le contrat de travail normal, sans date de fin.'],
+['préavis','Préavis','Période entre l\'annonce d\'une rupture et le vrai départ.'],
+['ouvrables','Jours ouvrables','Tous les jours de la semaine sauf le dimanche et les jours fériés chômés.'],
+['calendaires','Jours calendaires','Tous les jours du calendrier, dimanches et jours fériés compris.'],
+['convention collective','Convention collective','Accord signé pour tout un secteur (ex. la restauration), qui complète le Code du travail.'],
+['ancienneté','Ancienneté','Le temps passé par le salarié dans l\'entreprise.'],
+['bénéfice( fiscal| imposable)?','Bénéfice','Ce qu\'il reste quand on retire les charges des produits. Le fisc part de lui pour calculer l\'impôt.'],
+['\\bIS\\b','IS','Impôt sur les sociétés : l\'impôt que paie la société sur son bénéfice.'],
+['TVA','TVA','Taxe sur la valeur ajoutée : tu la factures au client et tu la reverses à l\'État.'],
+['acomptes?','Acompte','Paiement d\'une partie de l\'impôt à l\'avance, avant le calcul final.'],
+['amortissement','Amortissement','Charge qui étale le coût d\'une machine sur ses années d\'utilisation.'],
+['TTC','TTC','Toutes taxes comprises : le prix avec la TVA.'],
+['inspecteur','Inspecteur des impôts','L\'agent du fisc qui contrôle les déclarations et les comptes.'],
+['particuliers?','Particulier','Une personne qui achète pour elle, pas pour son métier.']];
+GL.forEach(g=>{g.re=new RegExp('(^|[^\\wÀ-ÿ])('+g[0]+')(?![\\wÀ-ÿ])','gi')});
+GL.forEach(g=>{if(/^(SNC|SARL|SAS|SA|RCS|CDD|CDI|IS|TVA|TTC)$/.test(g[1]))g.re=new RegExp(g.re.source,'g')});
+function gl(t){t=String(t);const hits=[];GL.forEach((g,i)=>{g.re.lastIndex=0;let m;while((m=g.re.exec(t))){const a=m.index+m[1].length;hits.push([a,a+m[2].length,i]);if(!m[0].length)g.re.lastIndex++}});
+ hits.sort((a,b)=>a[0]-b[0]||(b[1]-b[0])-(a[1]-a[0]));let o='',pos=0;const used=new Set();
+ for(const[a,b,i]of hits){if(a<pos||used.has(i))continue;used.add(i);o+=t.slice(pos,a)+`<span class="gl" data-g="${i}" tabindex="0">${t.slice(a,b)}</span>`;pos=b}return o+t.slice(pos)}
+const TIP=document.createElement('div');TIP.id='tip';TIP.setAttribute('role','tooltip');document.body.appendChild(TIP);
+function tipShow(el){const g=GL[+el.dataset.g];if(!g)return;TIP.innerHTML=`<b>${g[1]}</b> · ${g[2]}`;TIP.className='on'}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('.gl');if(el){e.stopPropagation();tipShow(el)}else TIP.className=''},true);
+document.addEventListener('mouseover',e=>{if(!matchMedia('(hover:hover)').matches)return;const el=e.target.closest&&e.target.closest('.gl');if(el)tipShow(el)});
+document.addEventListener('mouseout',e=>{if(!matchMedia('(hover:hover)').matches)return;if(e.target.closest&&e.target.closest('.gl'))TIP.className=''});
 /* ---------- CABINET (progression permanente) ---------- */
 const CAR=[[0,'Stagiaire'],[60,'Collaborateur'],[180,'Avocat'],[400,'Associé'],[800,'Associé gérant'],[1400,'Bâtonnier'],[2200,'Ténor du barreau']];
 const UP={
@@ -405,9 +452,9 @@ const maxHP=()=>(M.rsel>=4?9:12)+(has('rabat')?3:0)+G.hpx;
 function addAt(k){if(!G.at.includes(k)){G.at.push(k);if(k==='rabat'){G.hp+=3}}}
 function newAt(n){return shuf(Object.keys(AT).filter(k=>!G.at.includes(k))).slice(0,n)}
 const gold=n=>Math.round(n*(has('hon')?1.5:1));
-const nOpt=()=>{let n=G.fl===0?3:G.fl===1?3:4;if(M.runs<=1&&G.fl===0&&G.kills<2)n=2;if(G.cb&&(G.cb.e.elite||G.cb.e.boss))n++;if(M.rsel>=2)n=4;return Math.min(4,n)};
+const nOpt=()=>{let n=G.fl===0?3:G.fl===1?3:4;if(M.runs<=1&&G.fl===0&&G.kills<2)n=2;if(G.cb&&(G.cb.e.elite||G.cb.e.boss))n++;if(G.cb&&G.cb.e.tr==='ret')n=4;if(M.rsel>=2)n=4;return Math.min(4,n)};
 const tOn=()=>M.rsel>=1||G.fl>=2||(G.fl===1&&G.cb&&(G.cb.e.elite||G.cb.e.boss));
-const tLim=()=>Math.max(6,15-G.fl+(has('agenda')?4:0)-(fxOn('ins')?3:0)-(fxOn('prud')?2:0)-(fxOn('panne')?2:0));
+const tLim=()=>Math.max(6,15-G.fl+(has('agenda')?4:0)-(fxOn('ins')?3:0)-(fxOn('prud')?2:0)-(fxOn('panne')?2:0)-(G.cb&&G.cb.e.tr==='pres'?3:0));
 const pDmg=()=>1+(has('code')?1:0)+G.dmgx+(fxOn('veille')?1:0);
 const eDmg=e=>Math.max(1,e.dmg+(fxOn('rep')&&e.elite?1:0)+(M.rsel>=5?1:0)-(has('robe')?1:0));
 const steps=f=>8;
@@ -415,7 +462,7 @@ const steps=f=>8;
 function weight(id){const m=M.c[id];if(!m)return 1.3;if(m.l===0)return 4;if(m.s>=4)return .3;if(m.s>=2)return .7;return 1.6}
 function drawQ(z){
  const recent=G.recent||[];let pool=Q.filter(q=>(z===4||q.z===z)&&!recent.includes(q.id));
- if(z===4||(G.cb&&G.cb.e.boss)){const weak=Q.filter(q=>M.c[q.id]&&M.c[q.id].l===0&&!recent.includes(q.id));if(weak.length&&R0()<.35)pool=weak}
+ if(z===4||(G.cb&&G.cb.e.boss)){const weak=Q.filter(q=>M.c[q.id]&&M.c[q.id].l===0&&!recent.includes(q.id)&&(z===4||q.z===z||(G.cb&&G.cb.e.enr)));if(weak.length&&R0()<(G.cb&&G.cb.e.enr?.7:.35))pool=weak}
  if(!pool.length)pool=Q.filter(q=>z===4||q.z===z);
  let tot=0;const ws=pool.map(q=>{const w=weight(q.id);tot+=w;return w});let r=R0()*tot,i=0;while(r>ws[i]&&i<pool.length-1){r-=ws[i];i++}
  const q=pool[i],o=q.g?q.g():q;G.recent=[q.id].concat(recent).slice(0,8);
@@ -426,7 +473,7 @@ function learn(id,ok,mm){const m=M.c[id]||(M.c[id]={n:0,k:0,s:0,l:1});m.n++;if(o
 
 const hist=(k,P)=>{if(!P||P.h||!P.qn)return;P.h=1;M.hist=(M.hist||[]).concat([{k,ok:P.qok||0,n:P.qn}]).slice(-20)};
 /* ---------- ÉCRANS ---------- */
-const H=s=>{app.innerHTML=s;app.scrollTop=0;window.scrollTo(0,0);requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('[data-w]').forEach(e=>{e.style.width=e.dataset.w+'%'})))};
+const H=s=>{if(typeof TIP!=='undefined')TIP.className='';app.innerHTML=s;app.scrollTop=0;window.scrollTo(0,0);requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('[data-w]').forEach(e=>{e.style.width=e.dataset.w+'%'})))};
 /* ---------- EFFETS ---------- */
 const FL=document.createElement('div');FL.id='fl';document.body.appendChild(FL);
 let php=null;
@@ -539,9 +586,10 @@ function enter(k){
  if(k==='combat'||k==='elite'||k==='boss'){
   const boss=k==='boss',elite=k==='elite',f=G.fl;
   let hp=boss?(f===4?16:7+Math.ceil(f*1.5)):(elite?5:3)+f;
-  if(M.rsel>=3)hp++;if(elite&&fxOn('res'))hp+=2;if(fxOn('aud'))hp++;
+  if(M.rsel>=3)hp++;if(G.surv&&!boss){hp+=2;G.surv=0}if(elite&&fxOn('res'))hp+=2;if(fxOn('aud'))hp++;
   const z=f,v=ri(0,2);const name=boss?BOSS[f]:MON[f][v][0];
-  G.cb={e:{name,z,v,hp,max:hp,dmg:[1,2,2,3,3][f],elite,boss},streak:0,q:null,stag:0,intro:boss?1:0,tn:1};
+  let tr=null;if(elite){tr=pick(tOn()||M.rsel>=1||f>=1?Object.keys(TR):['blin','ret','teig']);if(tr==='blin')hp+=2}
+ G.cb={e:{name,z,v,hp,max:hp,dmg:[1,2,2,3,3][f]+(tr==='teig'?1:0),elite,boss,tr},streak:0,q:null,stag:0,intro:boss?1:0,tn:1};
   G.scr='cb';
  }else if(k==='ev'){G.evk=pickEv();G.scr='ev'}
  else if(k==='shop'){G.shop=mkShop();G.scr='shop'}
@@ -556,10 +604,10 @@ function combat(){
   const q=c.q,intro=c.intro,tn=c.tn;c.intro=0;c.tn=0;const need=has('plaid')?2:3;
  if(intro){splash('AUDIENCE FINALE',e.name,'Monde '+(e.z+1)+' · '+ZN[e.z].d,1600);snd('boss');buzz([60,60,120])}
  H(`${topBar(e.boss?'Audience':e.elite?'Affaire coriace':'Affaire')}${hud()}
- <div class="stage" id="stg" style="--zc:${ZN[e.z].c}">${amb(e.z)}${eSVG(e.z,e.boss,e.elite,e.v)}${tn?`<div class="taunt">« ${e.boss?BTN[e.z]:pick(TN[e.z])} »</div>`:''}</div>
- <div class="row" style="justify-content:space-between"><b>${e.name}</b><span class="combo${c.streak===need-1?' hot':''}" title="Série : ${need} bonnes réponses de suite = coup double">${Array.from({length:need},(_,i)=>`<i class="${i<c.streak?'on':''}"></i>`).join('')}</span><span class="dim sm">frappe : ${eDmg(e)} PV</span></div>
+  <div class="stage${e.enr?' enr':''}" id="stg" style="--zc:${ZN[e.z].c}">${amb(e.z)}${eSVG(e.z,e.boss,e.elite,e.v)}${tn?`<div class="taunt">« ${e.boss?BTN[e.z]:pick(TN[e.z])} »</div>`:''}</div>
+ <div class="row" style="justify-content:space-between"><b>${e.name}${e.tr?`<button class="tag" data-tr="${e.tr}">${TR[e.tr][0]}</button>`:''}${e.enr?'<span class="tag" style="background:var(--ko)">Furieux</span>':''}</b><span class="combo${c.streak===need-1?' hot':''}" title="Série : ${need} bonnes réponses de suite = coup double">${Array.from({length:need},(_,i)=>`<i class="${i<c.streak?'on':''}"></i>`).join('')}</span><span class="dim sm">frappe : ${eDmg(e)} PV</span></div>
  <div class="bar" style="height:10px"><i id="ebar" style="width:${e.hp/e.max*100}%;background:${ZN[e.z].c}"></i></div>
- <div class="bub">${q.t}</div>
+ <div class="bub">${gl(q.t)}</div>
  ${tOn()?'<div class="tim"><i id="ti"></i></div>':''}
  <div class="col" id="ops">${q.o.map((o,i)=>`<button class="btn opt${q.gone.includes(o)?' gone':''}" id="o${i}">${SW}<span>${o}</span></button>`).join('')}</div>
  <div class="its"><button class="it" id="iJ" ${G.it.jur?'':'disabled'}>Jurisprudence ×${G.it.jur}<small>Enlève 2 mauvaises réponses</small></button><button class="it" id="iC" ${G.it.cafe&&G.hp<maxHP()?'':'disabled'}>Café ×${G.it.cafe}<small>+4 PV</small></button><button class="it" id="iD" ${G.it.delai?'':'disabled'}>Délai ×${G.it.delai}<small>Change de question</small></button>${has('stag')?`<button class="it" id="iS" ${c.stag?'disabled':''}>Stagiaire<small>Enlève 1 mauvaise réponse</small></button>`:''}</div>
@@ -587,7 +635,8 @@ function answer(o){
   slash(stg);mfx('wfl');sparks(stg,combo?16:8);if(combo){flash('g');buzz(40)}
   const eb=document.getElementById('ebar');if(eb)eb.style.width=(e.hp/e.max*100)+'%';
   document.querySelectorAll('.combo i').forEach((x,i)=>x.classList.toggle('on',i<c.streak));
-  if(e.hp<=0){setTimeout(()=>{mfx('die');sparks(stg,e.boss?26:14,1);snd('kill');if(e.boss)flash('g')},260)}
+   if(e.boss&&!e.enr&&e.hp>0&&e.hp<=e.max/2){e.enr=1;save();setTimeout(()=>{splash('FURIEUX',e.name,'Il ressort tes erreurs passées.',1300);snd('boss');buzz([50,50,50])},150)}
+   if(e.hp<=0){setTimeout(()=>{mfx('die');sparks(stg,e.boss?26:14,1);snd('kill');if(e.boss)flash('g')},260)}
   c.q=null;save();
   const ops=document.getElementById('ops');ops.insertAdjacentHTML('afterend',`<p class="src">${q.s}</p>`);
   setTimeout(()=>{if(G.scr!=='cb')return;if(e.hp<=0)victory();else combat()},1150);
@@ -598,7 +647,7 @@ function answer(o){
   if(G.hp<=0&&has('souffle')&&!G.souffle){G.souffle=1;G.hp=4;toast('Second souffle !')}
   c.q=null;save();
   const ops=document.getElementById('ops');
-  ops.insertAdjacentHTML('afterend',`<div class="panel ko"><b>${o===null?'Trop lent !':'Raté.'} −${d} PV</b><p>${q.x}</p><p class="src">${q.s}</p><button class="btn main" id="gotit">Compris</button></div>`);
+  ops.insertAdjacentHTML('afterend',`<div class="panel ko"><b>${o===null?'Trop lent !':'Raté.'} −${d} PV</b><p>${gl(q.x)}</p><p class="src">${q.s}</p><button class="btn main" id="gotit">Compris</button></div>`);
   document.querySelector('.panel.ko').scrollIntoView({behavior:'smooth',block:'center'});
   on('gotit',()=>{if(G.hp<=0)die();else combat()});
  }
@@ -606,7 +655,7 @@ function answer(o){
 function victory(){
  const e=G.cb.e;G.kills++;if(has('fiche'))G.hp=Math.min(maxHP(),G.hp+1);
  G.fx.forEach(f=>{if(f.n)f.n--});
- let g=gold(e.boss?35:e.elite?24+G.fl*4:9+G.fl*4+ri(0,6));G.or+=g;snd('coin');if(G.or>=200)ach('or2');
+ let g=gold((e.boss?35:e.elite?24+G.fl*4:9+G.fl*4+ri(0,6))+(e.tr==='blin'?8:e.tr==='teig'?10:0));G.or+=g;snd('coin');if(G.or>=200)ach('or2');
  const loot=[];if(!e.boss&&R0()<.3){const k=pick(['jur','cafe','delai']);G.it[k]++;loot.push({jur:'Jurisprudence',cafe:'Café',delai:'Délai de grâce'}[k])}
  G.rw={g,loot,at:(e.elite||e.boss)?newAt(e.boss&&G.fl===4?0:2):[],boss:e.boss};
  if(e.boss&&!G.cb.hurt)ach('nt');if(e.boss)ach('b1');if(e.boss&&G.fl===4){hist('a',G);G.cb=null;G.scr='win';M.wins++;M.best=5;ach('w1');if(M.rsel>=3)ach('r3');if(G.rg==null)G.rg=repAdd((G.qok|0)+30+10*M.rsel+25);achM();if(M.rsel===M.rang&&M.rang<5)M.rang++;save();return go()}
@@ -706,7 +755,7 @@ function iPlay(){
  <div class="row sm dim" style="justify-content:space-between"><span>${I.rev?`Question ${I.n+1} / ${I.N}`:`Palier ${iP()+1}`} · ${ZN[q.z].d}</span><span>${I.rev?'':`Record : ${M.inf.best}`}</span></div>
   <div class="stage" id="stg" style="--zc:${ZN[q.mz].c}">${amb(q.mz)}${eSVG(q.mz,false,q.ctl,q.v)}${I.tn?`<div class="taunt">« ${pick(TN[q.mz])} »</div>`:''}</div>${!I.rev&&I.hp===1?'<div class="lowv"></div>':''}
  <div class="row" style="justify-content:space-between"><b>${q.ctl?'Contrôleur · ':''}${m[0]}</b><span class="dim sm">frappe : ${iDmg()} PV</span></div>
- <div class="bub">${q.t}</div>
+ <div class="bub">${gl(q.t)}</div>
  ${t?'<div class="tim"><i id="ti"></i></div>':''}
  <div class="col" id="ops">${q.o.map((o,i)=>`<button class="btn opt" id="o${i}">${SW}<span>${o}</span></button>`).join('')}</div>`);
  on('home',()=>{stopT();title()});on('snd',()=>{M.mute=M.mute?0:1;save();iPlay()});
@@ -730,7 +779,7 @@ function iAnswer(o){
  }else{
    const d=iDmg();I.hp=Math.max(0,I.hp-d);if(I.hp<=0||(I.rev&&I.n>=I.N))I.dead=1;save();snd('ko');app.classList.add('shake');setTimeout(()=>app.classList.remove('shake'),400);
   mfx('lunge');flash('r');buzz(90);document.querySelectorAll('.hearts svg').forEach((h,i)=>{if(i>=I.hp){const p=h.querySelector('path');if(p)p.setAttribute('fill','none')}});
-  document.getElementById('ops').insertAdjacentHTML('afterend',`<div class="panel ko"><b>${o===null?'Trop lent !':'Raté.'} −${d} PV</b><p>La bonne réponse : « ${q.a} ».</p><p>${q.x}</p><p class="src">${q.s}</p><button class="btn main" id="gotit">${I.dead?(I.rev?'Fin de la révision':'Voir mon score'):'Compris'}</button></div>`);
+  document.getElementById('ops').insertAdjacentHTML('afterend',`<div class="panel ko"><b>${o===null?'Trop lent !':'Raté.'} −${d} PV</b><p>La bonne réponse : « ${q.a} ».</p><p>${gl(q.x)}</p><p class="src">${q.s}</p><button class="btn main" id="gotit">${I.dead?(I.rev?'Fin de la révision':'Voir mon score'):'Compris'}</button></div>`);
   document.querySelector('.panel.ko').scrollIntoView({behavior:'smooth',block:'center'});
   on('gotit',()=>I.dead?iEnd():iPlay());
  }
@@ -755,14 +804,19 @@ const EV={
  panne:{t:"Ton ordinateur rend l'âme.",o:[['En racheter un (−30 or)','Rien d\'autre.'],['Travailler à la main','Chrono −2 s dans ce monde.'],['Nuit à réparer','−3 PV.']]},
  greve:{t:"Grève des transports. Tu arrives en retard à l'audience.",o:[['Courir','−2 PV.'],['Taxi (−20 or)','Rien d\'autre.'],['Demander un délai de grâce','+1 délai, −10 or.']]},
 };
-function pickEv(){return pick(Object.keys(EV))}
+Object.assign(EV,{
+ coll:{t:"Un colloque de droit a lieu ce soir.",o:[['Y aller (−20 or)','Une question. Bonne réponse : un atout.'],['Rester au cabinet','+15 or.'],['Dormir','+2 PV.']]},
+ cash:{t:"Un client veut te payer en liquide, sans facture.",o:[['Accepter','+40 or. Le fisc te surveille : prochain ennemi +2 PV.'],['Exiger une facture','+15 or et +1 PV max.'],['Refuser','Rien.']]},
+ arch:{t:"Incendie aux archives du tribunal !",o:[['Sauver les dossiers','−2 PV, +2 jurisprudence.'],['Prendre un carton au hasard','Un objet au hasard.'],['Sortir vite','Rien.']]},
+ ment:{t:"Ton ancien maître de stage passe te voir.",o:[['Lui demander conseil','Ta règle la plus faible. Bonne réponse : +1 dégât dans ce monde.'],['L\'inviter à déjeuner (−15 or)','+4 PV.'],['Parler du bon vieux temps','+1 PV.']]}});
+function pickEv(){let k=pick(Object.keys(EV));if(k===G.lastEv)k=pick(Object.keys(EV));G.lastEv=k;return k}
 function event(){
  const e=EV[G.evk];
  H(`${topBar('Imprévu')}${hud()}<h2>Imprévu</h2><div class="bub">${e.t}</div>
  <div class="col">${e.o.map((o,i)=>`<button class="btn" id="e${i}" ${evOk(i)?'':'disabled'}>${o[0]}<br><small class="dim">${o[1]}</small></button>`).join('')}</div>`);
  bindTop();e.o.forEach((o,i)=>on('e'+i,()=>{if(evOk(i))evDo(i)}));
 }
-function evOk(i){const k=G.evk;if(k==='pari'&&i===2)return G.or>=15;if(k==='panne'&&i===0)return G.or>=30;if(k==='greve'&&i===1)return G.or>=20;if(k==='greve'&&i===2)return G.or>=10;return true}
+function evOk(i){const k=G.evk;if(k==='coll'&&i===0)return G.or>=20;if(k==='ment'&&i===1)return G.or>=15;if(k==='pari'&&i===2)return G.or>=15;if(k==='panne'&&i===0)return G.or>=30;if(k==='greve'&&i===1)return G.or>=20;if(k==='greve'&&i===2)return G.or>=10;return true}
 function evDo(i){
  const k=G.evk,f=G.fl,done=t=>{if(t)toast(t);G.step++;G.scr='map';G.doors=null;save();go()};snd('tap');
  if(k==='pari'){if(i===0){G.qz={k:'pari',q:drawQ(f)};G.scr='quiz';save();return go()}if(i===2){G.or-=15;G.it.jur++}return done()}
@@ -771,18 +825,22 @@ function evDo(i){
  if(k==='biblio'){if(i===0){const weak=Q.filter(q=>(q.z===f||f===4)&&M.c[q.id]).sort((a,b)=>(M.c[a.id].s-M.c[b.id].s))[0];let q=drawQ(f);if(weak){const o=weak.g?weak.g():weak;q={id:weak.id,n:weak.n,t:o.t||weak.t,a:o.a||weak.a,s:o.s||weak.s,x:o.x||weak.x,o:shuf([o.a||weak.a].concat(shuf((o.w||weak.w).filter(x=>x!==(o.a||weak.a))).slice(0,3))),gone:[]}}G.qz={k:'biblio',q};G.scr='quiz';save();return go()}if(i===1)G.it.jur++;return done()}
  if(k==='ancien'){if(i===0){G.hp-=2;const a=newAt(1)[0];if(a)addAt(a);if(G.hp<=0)return die();return done(a?'Atout : '+AT[a][0]:'')}if(i===1)G.or+=20;return done()}
  if(k==='panne'){if(i===0)G.or-=30;if(i===1)G.fx.push({k:'panne',f});if(i===2){G.hp-=3;if(G.hp<=0)return die()}return done()}
- if(k==='greve'){if(i===0){G.hp-=2;if(G.hp<=0)return die()}if(i===1)G.or-=20;if(i===2){G.or-=10;G.it.delai++}return done()}
+  if(k==='coll'){if(i===0){G.or-=20;G.qz={k:'coll',q:drawQ(f)};G.scr='quiz';save();return go()}if(i===1)G.or+=15;if(i===2)G.hp=Math.min(maxHP(),G.hp+2);return done()}
+  if(k==='cash'){if(i===0){G.or+=40;G.surv=1}if(i===1){G.or+=15;G.hpx++;G.hp++}return done()}
+  if(k==='arch'){if(i===0){G.hp-=2;G.it.jur+=2;if(G.hp<=0)return die()}if(i===1){const it=pick(['jur','cafe','delai']);G.it[it]++;return done('+1 '+{jur:'jurisprudence',cafe:'café',delai:'délai de grâce'}[it])}return done()}
+  if(k==='ment'){if(i===0){G.evk='biblio';return evDo(0)}if(i===1){G.or-=15;G.hp=Math.min(maxHP(),G.hp+4)}if(i===2)G.hp=Math.min(maxHP(),G.hp+1);return done()}
+  if(k==='greve'){if(i===0){G.hp-=2;if(G.hp<=0)return die()}if(i===1)G.or-=20;if(i===2){G.or-=10;G.it.delai++}return done()}
 }
 function quiz(){
  const z=G.qz,q=z.q;
- H(`${topBar('Question')}${hud()}<h2>${z.k==='pari'?'Le pari':'Étude'}</h2><div class="bub">${q.t}</div>
+ H(`${topBar('Question')}${hud()}<h2>${z.k==='pari'?'Le pari':z.k==='coll'?'Le colloque':'Étude'}</h2><div class="bub">${gl(q.t)}</div>
  <div class="col" id="ops">${q.o.map((o,i)=>`<button class="btn opt" id="o${i}">${SW}<span>${o}</span></button>`).join('')}</div>`);
  bindTop();lock=false;
  q.o.forEach((o,i)=>on('o'+i,()=>{if(lock)return;lock=true;const ok=o===q.a;learn(q.id,ok);
   document.querySelectorAll('.opt').forEach(b=>{if(b.textContent===q.a)b.classList.add('ok');else if(b.textContent===o)b.classList.add('ko')});
-  let msg='';if(z.k==='pari'){if(ok){G.or+=45;msg='+45 or'}else{G.hp-=3;msg='−3 PV'}}else{if(ok){G.fx.push({k:'veille',f:G.fl});msg='+1 dégât dans ce monde'}else msg='Pas cette fois.'}
+  let msg='';if(z.k==='coll'){if(ok){const a=newAt(1)[0];if(a){addAt(a);G.hp=Math.min(maxHP(),G.hp);msg='Atout : '+AT[a][0]}else msg='+0'}else msg='Pas cette fois.'}else if(z.k==='pari'){if(ok){G.or+=45;msg='+45 or'}else{G.hp-=3;msg='−3 PV'}}else{if(ok){G.fx.push({k:'veille',f:G.fl});msg='+1 dégât dans ce monde'}else msg='Pas cette fois.'}
   snd(ok?'ok':'ko');G.qz=null;G.step++;G.scr=G.hp<=0?'dead':'map';G.doors=null;save();
-  document.getElementById('ops').insertAdjacentHTML('afterend',`<div class="panel${ok?'':' ko'}"><b>${ok?'Juste !':'Raté.'} ${msg}</b>${ok?'':`<p>${q.x}</p>`}<p class="src">${q.s}</p><button class="btn main" id="gotit">Continuer</button></div>`);
+  document.getElementById('ops').insertAdjacentHTML('afterend',`<div class="panel${ok?'':' ko'}"><b>${ok?'Juste !':'Raté.'} ${msg}</b>${ok?'':`<p>${gl(q.x)}</p>`}<p class="src">${q.s}</p><button class="btn main" id="gotit">Continuer</button></div>`);
   on('gotit',()=>go());
  }));
 }
@@ -829,7 +887,7 @@ function saveScr(){
  on('ld',()=>{try{dec(document.getElementById('imp').value);toast('Partie chargée');title()}catch(e){toast('Code invalide')}});
 }
 
-app.addEventListener('click',e=>{const c=e.target.closest('[data-at]');if(c&&AT[c.dataset.at])toast(AT[c.dataset.at][0]+' : '+AT[c.dataset.at][1])});
+app.addEventListener('click',e=>{const t=e.target.closest('[data-tr]');if(t&&TR[t.dataset.tr])toast(TR[t.dataset.tr][0]+' : '+TR[t.dataset.tr][1]);const c=e.target.closest('[data-at]');if(c&&AT[c.dataset.at])toast(AT[c.dataset.at][0]+' : '+AT[c.dataset.at][1])});
 window.addEventListener('pagehide',()=>{if(cloud&&ct){clearTimeout(ct);ct=0;const p=pack();cloud.set({s:JSON.stringify(p),t:p.t}).catch(()=>{})}});
 (async()=>{try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db');const u=await window.claude.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;const ref=db.collection('data/users/'+id).doc('save');const r=await ref.get();const v=r&&typeof r.data==='function'?r.data():(r&&r.data!==undefined?r.data:r);let rt=0;if(v&&v.s){const p=JSON.parse(v.s);rt=p.t||0;if(rt>lastT&&unpack(p)){try{localStorage.setItem(KEY,v.s)}catch(e){}stopT();title()}}cloud=ref;syncTxt='Sauvegarde synchronisée avec ton compte Claude : reprends sur PC ou téléphone.';if(lastT>rt)save()}catch(e){}})();
 window.__DR={get G(){return G},get M(){return M},get I(){return I},Q,MON,answer:o=>answer(o),iAnswer:o=>iAnswer(o),go,iNew,iPlay};
