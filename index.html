@@ -1694,14 +1694,14 @@ function garVis(){skyUp();const nq=qN();QU.forEach((q,j)=>{const e=$('q_'+q.id);
  sh('g_toq',c>=1);sh('g_chem',c>=2);sh('g_stm3',c>=3);const cc=$('g_chc');if(cc)cc.setAttribute('fill',c>=4?'#ffc229':'#8a8197');
  sh('g_fr',f>=1);sh('g_led',f>=3);const fr=$('g_frr');if(fr)fr.setAttribute('stroke',f>=4?'#ffc229':f>=2?'#6fd3ff':'#fff');
  const fl=gl('flot');sh('g_velo',fl>=1);sh('g_scoot',fl>=2);sh('g_rem',fl>=3);sh('g_van',fl>=4);if(fl>=3)sh('eq_mobilier',0);sh('g_par',a>=1);sh('g_lan',a>=2);sh('g_heat',a>=3);sh('g_awn',a>=4)}
-function garage(){if(!garOk())return go();if(G.today&&!G.today.gseen){G.today.gseen=1;save()}top();plates(G.real['512'],null,'Banque (relevé)','');
+function garage(){if(!garOk())return go();if(G.today&&G.today.gln){const id=G.today.gln;const t=GAR.find(x=>x.id===id),it=t&&garNext(t);if(it&&(G.real['512']||0)>=garPx(it).ttc)return garBuy(id);G.today.gln=0;save()}if(G.today&&!G.today.gseen){G.today.gseen=1;save()}top();plates(G.real['512'],null,'Banque (relevé)','');
  const b=G.real['512']||0,first=!(META.garH);
  M.innerHTML=head('Le garage',`Camion niveau ${garN()} / ${GMAX()} · bonus de clients +${Math.round(garD()*100)} %`)+
  (first?say('tante','Ton camion peut grandir. Chaque achat se paie avec l\'argent de ta banque, et chaque achat se note dans tes comptes.'):'')+
  `<p class="note">Sur ton relevé de banque : <b>${eur(b)}</b>.</p><div class="gar">${GAR.map(t=>{const lv=gl(t.id),it=t.L[lv],mw=lv<4?gmw(t,lv):0;
-  let bot;if(!it)bot='<p class="ef"><b>Niveau maximum.</b></p>';else if(G.world<mw)bot=`<p class="ef">Niveau suivant : au monde ${mw}.</p>`;else{const p=garPx(it),ok=b>=p.ttc;bot=`<p>Prochain : <b>${it.nm}</b>. ${eur(it.px)}${G.world>=2?' HT':''}${it.fr?` + installation ${eur(it.fr)}${G.world>=2?' HT':''}`:''}.</p>${ok?`<p class="ef${b-p.ttc<1000?' gwarn':''}">Après l'achat, il te restera ${eur(b-p.ttc)} sur ton compte${b-p.ttc<1000?' : attention à tes prochaines factures':''}.</p>`:''}<button class="btn${ok?'':' ghost'}" data-gu="${t.id}"${ok?'':' disabled'}>${ok?'Acheter':'Pas assez en banque'}</button>`}
+  let bot;if(!it)bot='<p class="ef"><b>Niveau maximum.</b></p>';else if(G.world<mw)bot=`<p class="ef">Niveau suivant : au monde ${mw}.</p>`;else{const p=garPx(it),ok=b>=p.ttc;bot=`<p>Prochain : <b>${it.nm}</b>. ${eur(it.px)}${G.world>=2?' HT':''}${it.fr?` + installation ${eur(it.fr)}${G.world>=2?' HT':''}`:''}.</p>${garLoanOk(it)?`<button class="btn ghost" data-gl="${t.id}">Financer par un emprunt (${eur(garLoanAmt(it))}, 3 ans)</button>`:''}${ok?`<p class="ef${b-p.ttc<1000?' gwarn':''}">Après l'achat, il te restera ${eur(b-p.ttc)} sur ton compte${b-p.ttc<1000?' : attention à tes prochaines factures':''}.</p>`:''}<button class="btn${ok?'':' ghost'}" data-gu="${t.id}"${ok?'':' disabled'}>${ok?'Acheter':'Pas assez en banque'}</button>`}
   return `<div class="gtr"><h4>${t.nm}<span class="pips">${[0,1,2,3].map(i=>`<i class="${i<lv?'on':''}"></i>`).join('')}</span></h4><p class="ef">${t.ef}</p>${bot}</div>`}).join('')}</div><button class="btn ghost" id="gb">Retour à la soirée</button>`;
- M.querySelectorAll('[data-gu]').forEach(x=>x.onclick=()=>garBuy(x.dataset.gu));$('gb').onclick=()=>go()}
+ M.querySelectorAll('[data-gu]').forEach(x=>x.onclick=()=>garBuy(x.dataset.gu));M.querySelectorAll('[data-gl]').forEach(x=>x.onclick=()=>garLoan(x.dataset.gl));$('gb').onclick=()=>go()}
 function garBuy(id){if(!garOk())return go();const t=GAR.find(x=>x.id===id),lv=gl(id),it=garNext(t);if(!it)return garage();const p=garPx(it);if((G.real['512']||0)<p.ttc)return garage();
  const gx=G.gx||(G.gx=[]);['2154','2181','2182','2184','6063'].concat(G.world>=2?['44562','44566']:[]).forEach(k=>{if(!gx.includes(k))gx.push(k)});save();
  const im=it.X[0]==='2';let ev;
@@ -1709,7 +1709,12 @@ function garBuy(id){if(!garOk())return go();const t=GAR.find(x=>x.id===id),lv=gl
  else{const tva=r2(p.ht*.2),v={nm:it.nm,X:it.X,Y:im?'44562':'44566',px:it.px,fr:it.fr||0,ht:p.ht,tva,ttc:r2(p.ht+tva),a:r2(p.ht+tva),dur:it.dur||0};const k=im?'gar_im':'gar_ch';ev={k,v,n:'le vendeur',txt:OPS[k].t(v)}}
  const nw=!META.garH;
  const help=`<details class="aide"${nw?' open':''}><summary>Charge ou immobilisation ?</summary><p class="note">Un bien qui sert plusieurs années et coûte plus de 500 € HT : immobilisation, à l'actif (classe 2). Matériel de cuisine ou de froid : 2154. Enseigne, habillage, aménagement : 2181. Tables et chaises : 2184. Véhicule : 2182. Petit matériel à 500 € HT ou moins : charge, 6063. Le seuil de 500 € HT est une tolérance fiscale (BOFiP).</p></details>`;
- ent(ev,head('Le garage · '+t.nm,'Note l\'achat')+help,()=>{(G.gar||(G.gar={}))[id]=lv+1;META.garH=1;starAdd(1);const rc=META.rec||(META.rec={});rc.cam=Math.max(rc.cam||0,garN());toast('Écriture passée');setTimeout(()=>garWow(id,lv+1),600)})}
+ ent(ev,head('Le garage · '+t.nm,'Note l\'achat')+help,()=>{if(G.today)G.today.gln=0;(G.gar||(G.gar={}))[id]=lv+1;META.garH=1;starAdd(1);const rc=META.rec||(META.rec={});rc.cam=Math.max(rc.cam||0,garN());toast('Écriture passée');setTimeout(()=>garWow(id,lv+1),600)})}
+const garLoanAmt=it=>Math.ceil(garPx(it).ttc/100)*100;
+const garLoanOk=it=>!!it&&it.X[0]==='2'&&G.world>=3&&G.trust>=50&&!(G.loans||[]).some(l=>l.gar&&l.crd>0)&&!(G.today&&G.today.gln);
+function garLoan(id){if(!garOk())return go();const t=GAR.find(x=>x.id===id),it=garNext(t);if(!garLoanOk(it))return garage();const a=garLoanAmt(it);
+ const v={a,loan:{nm:'prêt du garage',crd:a,rate:.045,cap:r2(a/12),gar:1}};
+ ent({k:'emprunt',v,n:'ta banque',txt:`Mme Garnier te prête ${eur(a)} sur 3 ans, à 4,5 % par an, pour ${it.nm}. L'argent arrive sur ton compte. Tu rembourseras une partie chaque trimestre, avec les intérêts.`},head('Le garage · '+t.nm,'Note l\'emprunt')+say('garnier','Je finance ton matériel. Note d\'abord l\'argent reçu. Ensuite, l\'achat.'),()=>{G.today.gln=id;toast('Écriture passée');setTimeout(()=>garBuy(id),700)})}
 function garWow(id,lv){if(G.phase!=='evening')return go();const t=GAR.find(x=>x.id===id),it=t.L[lv-1];top();plates(G.real['512'],null,'Banque (relevé)','');snd('win');confetti(50);hop();
  const el=$(GVIS[id][lv-1]);if(el&&!RM()){el.classList.remove('newit');void el.getBoundingClientRect();el.classList.add('newit')}
  try{$('stage').scrollIntoView({behavior:RM()?'auto':'smooth',block:'nearest'})}catch(e){}
