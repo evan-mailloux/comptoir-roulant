@@ -1,4 +1,4 @@
-const V='comptoir-520f785f1f';
+const V='comptoir-5516f21eeb';
 const PRE=["./", "fonts/fonts.css", "fonts/lilita-latin.woff2", "fonts/lilita-latinext.woff2", "fonts/nunito-latin.woff2", "fonts/nunito-latinext.woff2", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "manifest.webmanifest"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(PRE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('comptoir-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});
