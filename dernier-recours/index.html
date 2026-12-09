@@ -137,6 +137,14 @@ textarea{width:100%;min-height:90px;border-radius:12px;background:#1a080d;color:
 .door svg{transition:transform .2s}.door:hover svg{transform:scale(1.12)}
 .pop{display:inline-block;animation:pop .5s}
 @keyframes pop{40%{transform:scale(1.5)}}
+.car{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.up{display:flex;gap:12px;align-items:center}
+.up .pips{display:flex;gap:4px;margin-top:4px}.up .pips i{width:18px;height:6px;border-radius:3px;background:#1a080d}.up .pips i.on{background:var(--au)}
+.up .c{margin-left:auto;flex:none;text-align:right;font-weight:900;color:var(--au)}
+.ach{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ach div{background:var(--bg2);border-radius:12px;padding:8px 10px;font-size:13.5px}.ach div.on{border:2px solid var(--au)}.ach div:not(.on){opacity:.55}
+.ach b{display:block;font-size:14px}
+.office{height:150px}.office svg{width:100%;height:100%}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -264,6 +272,64 @@ const ST={
 };
 const BOSS=['Le Contrat léonin','L\'Assemblée houleuse','Le Dossier prud\'homal','Le Vérificateur','Le Grand Contrôle'];
 
+/* ---------- CABINET (progression permanente) ---------- */
+const CAR=[[0,'Stagiaire'],[60,'Collaborateur'],[180,'Avocat'],[400,'Associé'],[800,'Associé gérant'],[1400,'Bâtonnier'],[2200,'Ténor du barreau']];
+const UP={
+ bib:['Bibliothèque','+1 jurisprudence au départ de chaque affaire.',[40,90,160]],
+ caf:['Machine à café','+1 café au départ de chaque affaire.',[35,80,140]],
+ cof:['Coffre-fort','+15 or au départ de chaque affaire.',[30,70,120]],
+ rob:['Robe sur mesure','+1 PV max pour toute l\'affaire.',[50,110,190]],
+ sec:['Secrétaire','Une 4e stratégie proposée à chaque décision importante.',[120]],
+ res:['Carnet d\'adresses','Le cabinet (boutique) coûte 10 % de moins.',[60,130]],
+ mem:['Mémoire du cabinet','Au départ : choisis un atout parmi 2.',[200]]};
+const ACH={
+ b1:['Première audience','Battre un boss.'],
+ w1:['Affaire classée','Gagner une affaire.'],
+ r3:['Ténor','Gagner une affaire au rang 3 ou plus.'],
+ c3:['Plaidoirie fleuve','3 coups doubles dans un même combat.'],
+ nt:['Sans une égratignure','Battre un boss sans perdre de PV.'],
+ i20:['Endurant','20 bonnes réponses dans le Recours sans fin.'],
+ i50:['Inépuisable','50 bonnes réponses dans le Recours sans fin.'],
+ m15:['Ça rentre','15 règles maîtrisées.'],
+ m50:['Juriste','50 règles maîtrisées.'],
+ all:['Tour du Code','Rencontrer toutes les règles.'],
+ mp:['Mains propres','Refuser le dossier douteux.'],
+ or2:['Gros honoraires','Avoir 200 or en poche.'],
+ rv:['Révision réussie','Finir une révision avec 80 % de bonnes réponses.']};
+const lvU=k=>(M.up&&M.up[k])|0;
+const carI=()=>{let i=0;CAR.forEach((c,j)=>{if((M.repT|0)>=c[0])i=j});return i};
+function ach(k){if(!M.ach)M.ach={};if(M.ach[k]||!ACH[k])return;M.ach[k]=1;M.rep=(M.rep|0)+10;M.repT=(M.repT|0)+10;save();setTimeout(()=>toast('Succès : '+ACH[k][0]+' · +10 réputation'),400)}
+function achM(){const m=Object.values(M.c).filter(x=>x.s>=3).length;if(m>=15)ach('m15');if(m>=50)ach('m50');if(Object.keys(M.c).length>=Q.length)ach('all')}
+function repAdd(n){n=Math.max(0,Math.round(n));const c0=carI();M.rep=(M.rep|0)+n;M.repT=(M.repT|0)+n;const c1=carI();if(c1>c0)setTimeout(()=>splash('PROMOTION',CAR[c1][1],'Ton cabinet grandit.',1900),500);return n}
+const repLine=n=>n?`<div class="panel"><div class="car"><b>+<span class="big" style="font-size:32px">${n}</span> réputation</b><span class="dim sm">${CAR[carI()][1]}</span></div>${carBar()}<p class="sm dim">Dépense-la dans « Ton cabinet », depuis le menu.</p></div>`:'';
+function carBar(){const i=carI(),a=CAR[i][0],b=CAR[i+1]?CAR[i+1][0]:a,t=M.repT|0;return CAR[i+1]?`<div class="seg"><i style="width:${Math.min(100,(t-a)/(b-a)*100)}%;background:var(--au)"></i></div><small class="dim sm">${b-t} réputation avant « ${CAR[i+1][1]} »</small>`:'<small class="dim sm">Sommet de la carrière.</small>'}
+function office(){const b=lvU('bib'),c=lvU('caf'),f=lvU('cof'),r=lvU('rob'),sc=lvU('sec'),n=lvU('res'),m=lvU('mem'),ci=carI();
+ let books='';for(let i=0;i<b*4;i++)books+=`<rect x="${22+i*9}" y="${54-((i%3)*3)}" width="7" height="${30+((i%3)*3)}" fill="${['#b8323f','#41c7a8','#f0c04f','#7fb2ff'][i%4]}"/>`;
+ return `<svg viewBox="0 0 320 150" role="img" aria-label="Ton bureau"><rect x="0" y="0" width="320" height="150" fill="#3d1622"/><rect x="0" y="112" width="320" height="38" fill="#2a0f17"/>
+ <rect x="16" y="84" width="${Math.max(20,b*36+8)}" height="6" fill="#7a4a24"/>${books}
+ <rect x="230" y="18" width="70" height="46" rx="4" fill="#55202f" stroke="#f0c04f" stroke-width="2"/><text x="265" y="38" text-anchor="middle" font-size="9" font-weight="700" fill="#f0c04f" font-family="Rubik,sans-serif">${CAR[ci][1].toUpperCase()}</text><text x="265" y="52" text-anchor="middle" font-size="8" fill="#d7b9b9" font-family="Rubik,sans-serif">${M.wins|0} affaire${(M.wins|0)>1?'s':''} gagnée${(M.wins|0)>1?'s':''}</text>
+ <rect x="90" y="92" width="150" height="10" rx="3" fill="#7a4a24"/><rect x="100" y="102" width="10" height="34" fill="#5b3a1e"/><rect x="220" y="102" width="10" height="34" fill="#5b3a1e"/>
+ <rect x="150" y="74" width="40" height="18" rx="2" fill="#f4e6c8"/>${sc?'<circle cx="122" cy="82" r="9" fill="#ff9f6e"/><path d="M110 92a12 10 0 0 1 24 0z" fill="#7fb2ff"/>':''}
+ ${c?`<rect x="200" y="70" width="18" height="22" rx="3" fill="#1a080d"/><rect x="203" y="74" width="12" height="5" fill="#41c7a8"/>${c>1?'<path d="M206 66q3-6 0-10M212 66q3-6 0-10" stroke="#f7efe4" stroke-width="1.5" fill="none" opacity=".6"/>':''}`:''}
+ ${f?`<rect x="262" y="96" width="${26+f*4}" height="${24+f*4}" rx="3" fill="#6b7280" stroke="#1a080d" stroke-width="2"/><circle cx="${275+f*2}" cy="${108+f*2}" r="5" fill="none" stroke="#f0c04f" stroke-width="2"/>`:''}
+ ${r?`<path d="M40 100h24l6 40H34z" fill="#1a080d"/><rect x="46" y="96" width="12" height="8" fill="#f7efe4"/>${r>2?'<rect x="44" y="112" width="16" height="3" fill="#f0c04f"/>':''}`:''}
+ ${n?`<rect x="160" y="18" width="50" height="34" fill="#f4e6c8"/><path d="M166 28h38M166 36h30M166 44h34" stroke="#b9a274" stroke-width="2"/>`:''}
+ ${m?'<path d="M94 20h40v40H94z" fill="#7a1f2b"/><text x="114" y="48" text-anchor="middle" font-size="22" font-weight="900" fill="#f0c04f" font-family="Rubik,sans-serif">§</text>':''}
+ </svg>`}
+function cabinet(){
+ stopT();const ci=carI();
+ H(`<div class="top"><button class="ico" id="bk" aria-label="Retour">←</button><b>Ton cabinet</b><span style="width:44px"></span></div>
+ <div class="stage office">${office()}</div>
+ <div class="panel"><div class="car"><b>${CAR[ci][1]}</b><span class="au"><b>${M.rep|0}</b> réputation</span></div>${carBar()}</div>
+ <p class="sm dim">Chaque bonne réponse rapporte de la réputation à la fin de la partie. Les boss et les victoires en rapportent plus.</p>
+ <div class="col">${Object.keys(UP).map(k=>{const u=UP[k],l=lvU(k),mx=u[2].length,c=u[2][l];return `<button class="btn up din" id="u_${k}" ${l<mx&&(M.rep|0)<c?'disabled':''} ${l>=mx?'style="border:2px solid var(--au)"':''}><span><b>${u[0]}</b><small class="dim" style="display:block;font-weight:500;font-size:13.5px">${u[1]}</small><span class="pips">${u[2].map((_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</span></span><span class="c">${l>=mx?'Max':c}</span></button>`}).join('')}</div>
+ <h2 style="font-size:22px;margin-top:8px">Succès · ${Object.keys(M.ach||{}).length} / ${Object.keys(ACH).length}</h2>
+ <div class="ach">${Object.keys(ACH).map(k=>`<div class="${M.ach&&M.ach[k]?'on':''}"><b>${ACH[k][0]}</b>${ACH[k][1]}</div>`).join('')}</div>
+ <p class="sm dim">Chaque succès : +10 réputation.</p>
+ <button class="btn ghost" id="bk2">Retour</button>`);
+ on('bk',title);on('bk2',title);
+ Object.keys(UP).forEach(k=>on('u_'+k,()=>{const l=lvU(k),c=UP[k][2][l];if(c===undefined||(M.rep|0)<c)return;M.rep-=c;M.up=M.up||{};M.up[k]=l+1;save();snd('kill');flash('g');cabinet()}));
+}
 /* ---------- ÉTAT ---------- */
 let M={c:{},runs:0,wins:0,rang:0,rsel:0,best:0,tuto:0,mute:0,t:0};
 let G=null; // partie en cours
@@ -390,7 +456,8 @@ function title(){
  <div class="col">
  ${G?`<button class="btn main" id="cont">Reprendre l'affaire · ${ZN[G.fl].n}</button>`:''}
  <button class="btn sf" id="inf">${I&&!I.dead?(I.rev?`Reprendre la révision · ${I.n} / ${I.N}`:`Reprendre le Recours sans fin · ${I.sc} bonnes réponses`):'Recours sans fin'}<small class="dim">3 PV, toutes les matières, de plus en plus dur${M.inf&&M.inf.best?` · record : ${M.inf.best}`:''}</small></button>
- <button class="btn" id="how">Comment jouer</button>
+  <button class="btn sf" id="cab">Ton cabinet · ${CAR[carI()][1]}<small class="dim">${M.rep|0} réputation à dépenser · ${Object.keys(M.ach||{}).length} / ${Object.keys(ACH).length} succès</small></button>
+  <button class="btn" id="how">Comment jouer</button>
  <button class="btn ${G?'':'main'}" id="new">${G?'Nouvelle affaire (abandonner)':'Nouvelle affaire'}</button>
  ${M.rang>0?`<div class="panel"><div class="row" style="justify-content:space-between"><b>Rang ${M.rsel}</b><span class="row"><button class="ico" id="rm" aria-label="Rang moins">−</button><button class="ico" id="rp" aria-label="Rang plus">+</button></span></div><p class="sm dim">${rangTxt(M.rsel)}</p></div>`:''}
  <button class="btn pg" id="pg"><b>${(()=>{const c=cnt(Q);return `${c.m+c.c} / ${Q.length} règles réussies · ${c.m} maîtrisées</b>${segBar(c,Q.length)}`})()}<small>Voir ma progression</small></button>
@@ -400,7 +467,7 @@ function title(){
  <p class="sm dim">Affaires : ${M.runs} · Gagnées : ${M.wins} · Plus loin : ${ZN[Math.min(4,M.best)].n}</p>
  <p class="sm dim">Contenu : Code civil, Code de commerce, Code du travail, Code de la consommation, CGI et LPF (Légifrance), en vigueur à fin 2025. Vérifie toujours les montants et seuils sur Légifrance.</p>`);
  on('cont',()=>go());on('new',()=>{if(G&&!app.dataset.c){app.dataset.c=1;toast('Touche encore pour abandonner');setTimeout(()=>delete app.dataset.c,2500);return}delete app.dataset.c;if(!M.how)return howto(true);newRun()});
- on('how',()=>howto(false));on('inf',()=>{if(I&&!I.dead)return iPlay();if(I&&I.dead)I=null;if(!(M.inf&&M.inf.how))return iHow();iNew()});on('cdx',()=>codex(0));on('pg',prog);on('sv',saveScr);on('snd',()=>{M.mute=M.mute?0:1;save();title()});
+ on('how',()=>howto(false));on('inf',()=>{if(I&&!I.dead)return iPlay();if(I&&I.dead)I=null;if(!(M.inf&&M.inf.how))return iHow();iNew()});on('cdx',()=>codex(0));on('cab',cabinet);on('pg',prog);on('sv',saveScr);on('snd',()=>{M.mute=M.mute?0:1;save();title()});
  on('rm',()=>{M.rsel=Math.max(0,M.rsel-1);save();title()});on('rp',()=>{M.rsel=Math.min(M.rang,M.rsel+1);save();title()});
 }
 function howto(start){
@@ -411,6 +478,7 @@ function howto(start){
  ['Les bonus du sac','En combat, en bas de l\'écran. Jurisprudence : enlève 2 mauvaises réponses. Café : rend 4 PV. Délai : change de question sans dégât. Tu les gagnes en combat ou au cabinet.'],
  ['Les atouts','Des avantages permanents pour toute l\'affaire (plus de dégâts, plus de PV…). Ils s\'affichent sous ta barre de PV : touche-les pour revoir leur effet.'],
  ['Les décisions importantes','Au début de chaque monde, tu choisis une stratégie. Elle a un avantage et souvent un prix.'],
+ ['Ton cabinet','Chaque partie te rapporte de la réputation. Dépense-la dans ton cabinet : des avantages pour toutes les affaires suivantes.'],
  ['Tu apprends en jouant','Les règles ratées reviennent plus souvent. Le Codex garde toutes les règles vues, avec leur article de loi.']];
  H(`<div class="top"><button class="ico" id="bk" aria-label="Retour">←</button><b>Comment jouer</b><span style="width:44px"></span></div>
  <div class="col">${L.map((l,i)=>`<div class="how"><span class="n">${i+1}</span><span><b>${l[0]}</b><span class="sm">${l[1]}</span></span></div>`).join('')}</div>
@@ -422,7 +490,7 @@ function rangTxt(r){return['Normal.','Chrono partout.','Toujours 4 réponses.','
 
 function newRun(){
  M.runs++;php=null;G={fl:0,step:0,hp:0,hpx:0,dmgx:0,or:20,at:[],fx:[],it:{jur:1,cafe:0,delai:0},kills:0,recent:[],miss:{},dec:[],scr:'dec',souffle:0};
- G.hp=maxHP();G.decOpts=shuf(Object.keys(ST)).slice(0,3);save();go();
+ G.or+=15*lvU('cof');G.it.jur+=lvU('bib');G.it.cafe+=lvU('caf');G.hpx+=lvU('rob');G.hp=maxHP();G.decOpts=shuf(Object.keys(ST)).slice(0,3+lvU('sec'));if(lvU('mem'))G.memAt=newAt(2);save();go();
 }
 function go(){if(!G)return title();({dec:decision,map,cb:combat,ev:event,shop,rest,rew:reward,dead,win,quiz}[G.scr]||map)()}
 
@@ -430,8 +498,9 @@ function decision(){
  if(G.wi!==G.fl){G.wi=G.fl;save();splash('MONDE '+(G.fl+1)+' / 5',ZN[G.fl].n,ZN[G.fl].d);snd('boss')}
  H(`${topBar('Décision importante')}${hud()}<h2 class="wz" style="color:${ZN[G.fl].c}">${ZN[G.fl].n}</h2><p class="dim">${G.fl===0?'Ta première affaire commence. Choisis ta ligne de défense.':'Nouveau monde. Choisis ta stratégie : elle pèse lourd.'}</p>
  <div class="col">${G.decOpts.map(k=>`<button class="btn din" id="d_${k}">${ST[k][0]}<br><small class="dim">${ST[k][1]}</small></button>`).join('')}</div>
- ${G.dec.length?`<p class="sm dim">Tes choix : ${G.dec.map(k=>ST[k][0]).join(' · ')}</p>`:''}`);
+  ${G.dec.length?`<p class="sm dim">Tes choix : ${G.dec.map(k=>ST[k][0]).join(' · ')}</p>`:''}`);
  bindTop();
+ if(G.memAt&&G.memAt.length){app.querySelector('.col').insertAdjacentHTML('beforebegin',`<div class="panel" id="memp"><b>Mémoire du cabinet : choisis un atout</b>${G.memAt.map(k=>`<button class="btn" id="m_${k}">${AT[k][0]}<br><small class="dim">${AT[k][1]}</small></button>`).join('')}</div>`);G.memAt.forEach(k=>on('m_'+k,()=>{addAt(k);G.memAt=null;G.hp=Math.min(maxHP(),G.hp);save();snd('ok');decision()}));const dc=app.querySelectorAll('[id^=d_]');dc.forEach(b=>b.disabled=true)}
  G.decOpts.forEach(k=>on('d_'+k,()=>{
   G.dec.push(k);const f=G.fl;
   if(k==='spec'){G.dmgx++;G.hpx-=2}
@@ -512,7 +581,7 @@ function answer(o){
  const btns=[...document.querySelectorAll('.opt')];btns.forEach(b=>{const t=b.textContent;if(t===q.a)b.classList.add('ok');else if(t===o)b.classList.add('ko')});
  const stg=document.getElementById('stg');
  if(ok){
-  c.streak++;let d=pDmg()+(fast?1:0);const combo=c.streak>=(has('plaid')?2:3);if(combo){d*=2;c.streak=0}
+  c.streak++;let d=pDmg()+(fast?1:0);const combo=c.streak>=(has('plaid')?2:3);if(combo){d*=2;c.streak=0;c.cd=(c.cd|0)+1;if(c.cd>=3)ach('c3')}
    e.hp=Math.max(0,e.hp-d);snd(combo?'combo':'hit');
   stg.classList.add('hit');stg.insertAdjacentHTML('beforeend',`<div class="dmg g${combo?' big':''}">−${d}${combo?' COUP DOUBLE':fast?' VIF':''}</div>`);
   slash(stg);mfx('wfl');sparks(stg,combo?16:8);if(combo){flash('g');buzz(40)}
@@ -523,7 +592,7 @@ function answer(o){
   const ops=document.getElementById('ops');ops.insertAdjacentHTML('afterend',`<p class="src">${q.s}</p>`);
   setTimeout(()=>{if(G.scr!=='cb')return;if(e.hp<=0)victory();else combat()},1150);
  }else{
-   c.streak=0;let d=eDmg(e);G.hp-=d;snd('ko');app.classList.add('shake');setTimeout(()=>app.classList.remove('shake'),400);
+   c.streak=0;c.hurt=1;let d=eDmg(e);G.hp-=d;snd('ko');app.classList.add('shake');setTimeout(()=>app.classList.remove('shake'),400);
   mfx('lunge');flash('r');buzz(90);{const mh=maxHP(),cur=Math.max(0,G.hp/mh*100),hb=document.getElementById('hpb');php=cur;if(hb){hb.querySelectorAll('i,u').forEach(x=>x.style.width=cur+'%');hb.querySelector('b').textContent=Math.max(0,G.hp)+' / '+mh}}
   document.querySelectorAll('.combo i').forEach(x=>x.classList.remove('on'));
   if(G.hp<=0&&has('souffle')&&!G.souffle){G.souffle=1;G.hp=4;toast('Second souffle !')}
@@ -537,10 +606,10 @@ function answer(o){
 function victory(){
  const e=G.cb.e;G.kills++;if(has('fiche'))G.hp=Math.min(maxHP(),G.hp+1);
  G.fx.forEach(f=>{if(f.n)f.n--});
- let g=gold(e.boss?35:e.elite?24+G.fl*4:9+G.fl*4+ri(0,6));G.or+=g;snd('coin');
+ let g=gold(e.boss?35:e.elite?24+G.fl*4:9+G.fl*4+ri(0,6));G.or+=g;snd('coin');if(G.or>=200)ach('or2');
  const loot=[];if(!e.boss&&R0()<.3){const k=pick(['jur','cafe','delai']);G.it[k]++;loot.push({jur:'Jurisprudence',cafe:'Café',delai:'Délai de grâce'}[k])}
  G.rw={g,loot,at:(e.elite||e.boss)?newAt(e.boss&&G.fl===4?0:2):[],boss:e.boss};
- if(e.boss&&G.fl===4){hist('a',G);G.cb=null;G.scr='win';M.wins++;M.best=5;if(M.rsel===M.rang&&M.rang<5)M.rang++;save();return go()}
+ if(e.boss&&!G.cb.hurt)ach('nt');if(e.boss)ach('b1');if(e.boss&&G.fl===4){hist('a',G);G.cb=null;G.scr='win';M.wins++;M.best=5;ach('w1');if(M.rsel>=3)ach('r3');if(G.rg==null)G.rg=repAdd((G.qok|0)+30+10*M.rsel+25);achM();if(M.rsel===M.rang&&M.rang<5)M.rang++;save();return go()}
  if(e.boss)G.hp=Math.min(maxHP(),G.hp+3);
  G.cb=null;G.scr='rew';save();go();
 }
@@ -551,7 +620,7 @@ function reward(){
  ${r.at.length?`<p class="dim">Choisis un atout :</p><div class="col">${r.at.map(k=>`<button class="btn" id="a_${k}">${AT[k][0]}<br><small class="dim">${AT[k][1]}</small></button>`).join('')}</div>`:''}
  <button class="btn ${r.at.length?'ghost':'main'}" id="nx">${r.at.length?'Aucun':'Continuer'}</button>`);
   bindTop();if(r.boss){flash('g');snd('win')}
- const nx=()=>{G.rw=null;if(r.boss){G.fl++;M.best=Math.max(M.best,G.fl);G.step=0;G.decOpts=shuf(Object.keys(ST).filter(k=>!(k==='spec'&&G.dec.includes('spec')))).slice(0,3);G.scr='dec';G.hp=Math.min(maxHP(),G.hp)}else{G.step++;G.scr='map'}G.doors=null;save();go()};
+ const nx=()=>{G.rw=null;if(r.boss){G.fl++;M.best=Math.max(M.best,G.fl);G.step=0;G.decOpts=shuf(Object.keys(ST).filter(k=>!(k==='spec'&&G.dec.includes('spec')))).slice(0,3+lvU('sec'));G.scr='dec';G.hp=Math.min(maxHP(),G.hp)}else{G.step++;G.scr='map'}G.doors=null;save();go()};
  r.at.forEach(k=>on('a_'+k,()=>{addAt(k);G.hp=Math.min(maxHP(),G.hp);snd('ok');nx()}));on('nx',nx);
 }
 function dead(){
@@ -559,13 +628,13 @@ function dead(){
  H(`${topBar('')}<h2>Recours rejeté.</h2><p class="dim">Tu tombes dans ${ZN[G.fl].n}. ${G.kills} affaires gagnées.</p>
  <div class="stage" style="height:150px">${eSVG(Math.min(G.fl,4),G.fl===4,false,G.cb&&G.cb.e?G.cb.e.v:0)}</div>
  ${miss.length?`<p><b>Ce qui t'a fait tomber :</b></p><div class="col">${miss.map(([id])=>{const q=QI[id];return `<div class="rule"><b>${q.n}</b><span class="sm">${q.x}</span><br><span class="src">${q.s}</span></div>`}).join('')}</div><p class="sm dim">Ces règles reviendront plus souvent.</p>`:''}
- <button class="btn main" id="again">Nouvelle affaire</button><button class="btn ghost" id="tt">Menu</button>`);
+  ${repLine(G.rg)}<button class="btn main" id="again">Nouvelle affaire</button><button class="btn ghost" id="tt">Menu</button>`);
  bindTop();on('again',()=>{G=null;newRun()});on('tt',()=>{G=null;save();title()});
 }
-function die(){hist('a',G);G.scr='dead';G.hp=0;save();snd('ko');go()}
+function die(){hist('a',G);if(G.rg==null)G.rg=repAdd((G.qok|0)+6*G.fl);achM();G.scr='dead';G.hp=0;save();snd('ko');go()}
 function win(){
  H(`${topBar('')}<h2>Affaire classée. Tu gagnes.</h2><div class="stage" style="height:180px">${titleArt}</div>
- <p>Tous les mondes sont tombés devant toi.</p><p class="dim">${M.rang>M.rsel||M.rsel<5?'Nouveau rang débloqué : ajuste-le depuis le menu.':'Rang maximal vaincu. Respect.'}</p>
+  <p>Tous les mondes sont tombés devant toi.</p>${repLine(G.rg)}<p class="dim">${M.rang>M.rsel||M.rsel<5?'Nouveau rang débloqué : ajuste-le depuis le menu.':'Rang maximal vaincu. Respect.'}</p>
  <button class="btn main" id="tt">Menu</button>`);
  bindTop();on('tt',()=>{G=null;save();title()});
 }
@@ -667,12 +736,12 @@ function iAnswer(o){
  }
 }
 function iEnd(){
- stopT();hist(I.rev?'r':'i',I);save();const r=I,best=M.inf.best,rec=r.rec&&r.sc>0;
+ stopT();hist(I.rev?'r':'i',I);if(I.rg==null){I.rg=repAdd(I.sc/2);if(!I.rev&&I.sc>=20)ach('i20');if(!I.rev&&I.sc>=50)ach('i50');if(I.rev&&I.n&&I.sc/I.n>=.8)ach('rv');achM()}save();const r=I,best=M.inf.best,rec=r.rec&&r.sc>0;
  const miss=Object.entries(r.miss).sort((a,b)=>b[1]-a[1]).slice(0,4);
  H(`${topBar('')}<h2>${r.rev?(r.hp>0?'Révision terminée':'Révision interrompue'):rec?'Nouveau record !':'Recours rejeté.'}</h2>
  <div class="row" style="align-items:flex-end;gap:12px"><span class="big">${r.sc}</span><span class="dim">bonne${r.sc>1?'s':''} réponse${r.sc>1?'s':''} sur ${r.n} questions<br>${r.rev?'Ces règles remontent dans ta progression quand tu les réussis 3 fois de suite.':`Record : ${best} · palier ${Math.floor(r.sc/10)+1} atteint`}</span></div>
  ${miss.length?`<p><b>Ce qui t'a fait tomber :</b></p><div class="col">${miss.map(([id])=>{const q=QI[id];return q?`<div class="rule"><b>${q.n}</b><span class="sm">${q.x}</span><br><span class="src">${q.s}</span></div>`:''}).join('')}</div><p class="sm dim">Ces règles reviendront plus souvent, ici et dans les affaires.</p>`:''}
- <button class="btn main" id="again">Rejouer</button><button class="btn ghost" id="tt">Menu</button>`);
+  ${repLine(I.rg)}<button class="btn main" id="again">Rejouer</button><button class="btn ghost" id="tt">Menu</button>`);
  on('home',()=>{I=null;save();title()});on('snd',()=>{M.mute=M.mute?0:1;save();iEnd()});on('again',()=>r.rev?iRev(r.pool):iNew());on('tt',()=>{I=null;save();title()});
 }
 
@@ -698,7 +767,7 @@ function evDo(i){
  const k=G.evk,f=G.fl,done=t=>{if(t)toast(t);G.step++;G.scr='map';G.doors=null;save();go()};snd('tap');
  if(k==='pari'){if(i===0){G.qz={k:'pari',q:drawQ(f)};G.scr='quiz';save();return go()}if(i===2){G.or-=15;G.it.jur++}return done()}
  if(k==='nuit'){if(i===0){G.or+=35;G.fx.push({k:'ins',n:2})}if(i===1)G.hp=Math.min(maxHP(),G.hp+3);if(i===2)G.it.cafe++;return done()}
- if(k==='louche'){if(i===0){G.or+=60;G.fx.push({k:'rep',f})}if(i===1){G.hpx++;G.hp++}if(i===2)G.or+=20;return done()}
+ if(k==='louche'){if(i===0){G.or+=60;G.fx.push({k:'rep',f})}if(i===1){G.hpx++;G.hp++;ach('mp')}if(i===2)G.or+=20;return done()}
  if(k==='biblio'){if(i===0){const weak=Q.filter(q=>(q.z===f||f===4)&&M.c[q.id]).sort((a,b)=>(M.c[a.id].s-M.c[b.id].s))[0];let q=drawQ(f);if(weak){const o=weak.g?weak.g():weak;q={id:weak.id,n:weak.n,t:o.t||weak.t,a:o.a||weak.a,s:o.s||weak.s,x:o.x||weak.x,o:shuf([o.a||weak.a].concat(shuf((o.w||weak.w).filter(x=>x!==(o.a||weak.a))).slice(0,3))),gone:[]}}G.qz={k:'biblio',q};G.scr='quiz';save();return go()}if(i===1)G.it.jur++;return done()}
  if(k==='ancien'){if(i===0){G.hp-=2;const a=newAt(1)[0];if(a)addAt(a);if(G.hp<=0)return die();return done(a?'Atout : '+AT[a][0]:'')}if(i===1)G.or+=20;return done()}
  if(k==='panne'){if(i===0)G.or-=30;if(i===1)G.fx.push({k:'panne',f});if(i===2){G.hp-=3;if(G.hp<=0)return die()}return done()}
@@ -720,7 +789,7 @@ function quiz(){
 
 /* ---------- CABINET, PAUSE ---------- */
 const SHOP={jur:['Jurisprudence','Retire 2 mauvaises réponses.',22],cafe:['Café','Soigne 4 PV en combat.',18],delai:['Délai de grâce','Passe une question sans dégât.',26],pv:['Formation','+2 PV max.',45],soin:['Week-end','Soigne 6 PV maintenant.',30]};
-function mkShop(){const o=shuf(Object.keys(SHOP)).slice(0,3).map(k=>({k,p:SHOP[k][2]+G.fl*3,b:0}));const a=newAt(1)[0];if(a)o.push({k:'at:'+a,p:70+G.fl*5,b:0});return o}
+function mkShop(){const rd=1-.1*lvU('res'),o=shuf(Object.keys(SHOP)).slice(0,3).map(k=>({k,p:Math.round((SHOP[k][2]+G.fl*3)*rd),b:0}));const a=newAt(1)[0];if(a)o.push({k:'at:'+a,p:Math.round((70+G.fl*5)*rd),b:0});return o}
 function shop(){
  H(`${topBar('Cabinet')}${hud()}<h2>Le cabinet</h2><p class="dim">Une fois par article.</p>
  <div class="col">${G.shop.map((s,i)=>{const at=s.k.startsWith('at:'),d=at?AT[s.k.slice(3)]:SHOP[s.k];return `<button class="btn" id="s${i}" ${s.b||G.or<s.p?'disabled':''}>${at?'Atout : ':''}${d[0]} <span class="au">· ${s.p} or</span><br><small class="dim">${s.b?'Acheté':d[1]}</small></button>`}).join('')}</div>
